@@ -1,0 +1,128 @@
+import sys
+import time
+
+import inspect
+from loguru import logger as loguru_logger
+from msc.m_base import BASE_DIR, time2cn
+from pathlib import Path
+
+
+class MLogger:
+    """日志模块"""
+    _logger_init_done = False  # 用于标记初始化是否完成
+
+    log_dir_path = None  # 给这个变量赋值，用于手动指定日志路径，默认为执行文件所在目录
+    log_child_dir_name = None  # 给这个变量赋值，用于手动指定日志文件子文件夹名称，默认无子文件夹
+    log_prefix = None  # 给这个变量赋值，用于手动指定日志文件前缀名称，默认为脚本文件名
+    log_file_out = True  # 是否写入文件
+
+    def __init__(self):
+        self.logger_init()
+
+    @classmethod
+    def get__file__(cls):
+        """获取被继承模块文件所在路径"""
+        return Path(inspect.getfile(cls)).absolute()
+
+    @classmethod
+    def logger_init(cls):
+        if MLogger._logger_init_done:
+            return
+
+        loguru_logger.remove()  # 移除默认 handler
+        log_format = (
+            "<blue>{time:YYYY-MM-DD HH:mm:ss.SSS}</blue> "
+            "<level>{level}</level> "
+            "<cyan>{name}.{function}:{line}</cyan> - "
+            "<level>{message}</level>"
+        )
+
+        # 控制台输出
+        loguru_logger.add(
+            sys.stdout,
+            format=log_format,
+            level="DEBUG",
+            backtrace=True,  # 是否显示堆栈链路
+            diagnose=True,  # 是否显示变量值
+            colorize=False,  # 染色
+        )
+
+        if cls.log_file_out:
+            # 设置log目录路径
+            log_dir_path = BASE_DIR / "logs"
+            if cls.log_dir_path:
+                log_dir_path = cls.log_dir_path
+
+            # 子目录名称
+            if cls.log_child_dir_name:
+                log_dir_path = log_dir_path / cls.log_child_dir_name
+            else:
+                log_dir_path = log_dir_path / 'temp'
+
+            # 前缀名称
+            if cls.log_prefix:
+                log_prefix = cls.log_prefix
+            else:
+                log_prefix = cls.__name__
+
+            # 文件输出
+            loguru_logger.add(
+                sink=log_dir_path / f"{log_prefix}_{{time:YYYY-MM-DD_HH-mm-ss}}.log",
+                level="INFO",
+                format=log_format,
+                retention="30 days",  # 保留30天
+                enqueue=False,  # 同步写入，防止漏日志
+                backtrace=True,  # 是否显示堆栈链路
+                diagnose=False,  # 文件日志不打印局部变量值，避免密码/密钥等落盘
+                encoding="utf-8",
+            )
+
+        MLogger._logger_init_done = True
+
+
+class LazyLogger:
+    def __getattr__(self, item):
+        # noinspection PyProtectedMember
+        if not MLogger._logger_init_done:
+            MLogger.logger_init()
+        return getattr(loguru_logger, item)
+
+
+Logger = type(loguru_logger)
+# noinspection PyTypeChecker
+logger: Logger = LazyLogger()
+
+
+def dec_out_error():
+    """装饰器，装饰目标函数，报错时打印异常然后抛出，主要用于写日志"""
+
+    def decorator(func):
+
+        def wrapper(*args, **kwargs):
+            start_time = time.time()
+            try:
+                return func(*args, **kwargs)
+            except Exception as e:
+                logger.exception("执行异常:")
+                logger.error(f"raise exception.{'\n':-<80}")
+                raise e
+            finally:
+                end_time = time.time()
+                logger.info(f'程序结束，共计用时: {time2cn(end_time - start_time)}.')
+
+        return wrapper
+
+    return decorator
+
+
+if __name__ == '__main__':
+    logger.debug("调试信息")
+    logger.info("用户登录")
+    logger.warning("这是警告")
+    logger.error("出错啦")
+    try:
+        a = 1
+        b = 0
+        c = a / b
+    except Exception as err:
+        logger.exception(f"执行异常：{err}")

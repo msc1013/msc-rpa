@@ -1,0 +1,65 @@
+[build-system]
+requires = ["hatchling>=1.25,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "msc-rpa"
+version = "0.1.0"
+description = "Windows RPA 工具库：日志、装饰器、Chrome CDP 控制、桌面录屏、ChatGPT 网页操作封装"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "msc", email = "msc.mail@foxmail.com" }]
+keywords = ["rpa", "windows", "patchright", "cdp", "ffmpeg", "chatgpt", "playwright"]
+classifiers = [
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Topic :: Office/Business :: Office Suites",
+]
+dependencies = [
+    "loguru>=0.7,<1",
+    "psutil>=5.9,<8",
+    "requests>=2.31,<3",
+]
+
+[project.optional-dependencies]
+# Chrome CDP 控制（msc.m_patchright、msc_1_gpt）
+browser = ["patchright>=1.64.3,<2"]
+# 表格处理（msc.m_pandas）
+pandas = ["pandas>=2.3,<3"]
+# 中文地名提取（msc.m_cnloc）
+cnloc = ["pandas>=2.3,<3", "cnloc>=0.1.7,<0.2", "pypinyin>=0.55,<0.56"]
+# 旧版 mss+cv2 录屏（msc.video.record）
+video = ["mss>=10.2,<11", "numpy>=2.0,<3", "opencv-python-headless>=4.10"]
+# 全部功能
+all = [
+    "patchright>=1.64.3,<2",
+    "pandas>=2.3,<3",
+    "cnloc>=0.1.7,<0.2",
+    "pypinyin>=0.55,<0.56",
+    "mss>=10.2,<11",
+    "numpy>=2.0,<3",
+    "opencv-python-headless>=4.10",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["msc", "msc_1_gpt"]
+include = [
+    "msc/ffmpeg.exe",
+]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/msc",
+    "/msc_1_gpt",
+    "/README.md",
+    "/pyproject.toml",
+]
+exclude = [
+    "**/__pycache__",
+    "**/*.pyc",
+]
