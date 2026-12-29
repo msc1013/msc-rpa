@@ -12,6 +12,11 @@ license-files = ["LICENSE"]
 requires-python = ">=3.10"
 authors = [{ name = "msc", email = "msc.mail@foxmail.com" }]
 keywords = ["rpa", "windows", "patchright", "cdp", "ffmpeg", "playwright"]
+
+[project.urls]
+Homepage = "https://github.com/msc1013/msc-rpa"
+Repository = "https://github.com/msc1013/msc-rpa"
+Issues = "https://github.com/msc1013/msc-rpa/issues"
 classifiers = [
     "Operating System :: Microsoft :: Windows",
     "Programming Language :: Python :: 3",
