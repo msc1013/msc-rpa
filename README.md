@@ -94,4 +94,4 @@ python -m twine upload dist/*         # 需要 PyPI API token（TWINE_USERNAME=_
 ```
 
 - 版本号在 `pyproject.toml` 的 `version` 字段维护，发版前同步打 git tag（`v0.1.0`）
-- 上传前请补齐 `LICENSE` 文件与 `project.license` 字段
+- 许可证：MIT（见 `LICENSE`）

@@ -7,6 +7,8 @@ name = "msc-rpa"
 version = "0.1.0"
 description = "Windows RPA 工具库：日志、装饰器、Chrome CDP 控制、桌面录屏"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.10"
 authors = [{ name = "msc", email = "msc.mail@foxmail.com" }]
 keywords = ["rpa", "windows", "patchright", "cdp", "ffmpeg", "chatgpt", "playwright"]
