@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "msc-rpa"
-version = "0.1.1"
+version = "0.1.2"
 description = "Windows RPA 工具库：日志、装饰器、Chrome CDP 控制、桌面录屏"
 readme = "README.md"
 license = "MIT"
