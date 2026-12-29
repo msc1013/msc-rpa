@@ -3,7 +3,8 @@ import time
 
 import inspect
 from loguru import logger as loguru_logger
-from msc.m_base import get_base_dir, time2cn
+from msc.config import get_base_dir
+from msc.m_base import time2cn
 from pathlib import Path
 
 

@@ -42,6 +42,8 @@ all = [
     "cnloc>=0.1.7,<0.2",
     "pypinyin>=0.55,<0.56",
 ]
+# 开发/测试
+dev = ["pytest>=8", "build", "twine"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["msc"]
@@ -52,6 +54,7 @@ include = [
 [tool.hatch.build.targets.sdist]
 include = [
     "/msc",
+    "/tests",
     "/README.md",
     "/pyproject.toml",
 ]
@@ -59,3 +62,6 @@ exclude = [
     "**/__pycache__",
     "**/*.pyc",
 ]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
