@@ -20,7 +20,6 @@ pip install "msc-rpa[all]"       # 全部功能（含 pandas / cnloc / 旧版录
 | `browser` | patchright | `m_patchright` |
 | `pandas` | pandas | `m_pandas` |
 | `cnloc` | pandas、cnloc、pypinyin | `m_cnloc` |
-| `video` | mss、numpy、opencv-python-headless | `video.record`（旧版 mss+cv2 录屏） |
 | `all` | 以上全部 | |
 
 ## 目录约定
@@ -47,7 +46,6 @@ pip install "msc-rpa[all]"       # 全部功能（含 pandas / cnloc / 旧版录
 | `msc.m_pandas` | pandas 读写辅助 |
 | `msc.m_cnloc` | 中文地址提取（需 `cnloc` extra） |
 | `msc.system.cmd` | 子进程/进程清理工具 |
-| `msc.video.record` | 旧版 mss+cv2 录屏（保留兼容，新项目建议用 `msc.m_record`） |
 
 ## 快速上手
 
