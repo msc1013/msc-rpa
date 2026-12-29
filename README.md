@@ -16,7 +16,7 @@ pip install "msc-rpa[all]"       # 全部功能（含 pandas / cnloc / 旧版录
 
 | extra | 依赖 | 对应模块 |
 | --- | --- | --- |
-| （默认） | loguru、psutil、requests | `m_base`、`m_decorators`、`m_logger`、`m_record`、`m_rpa`、`m_datasize`、`system.cmd` |
+| （默认） | loguru、psutil、requests | `m_base`、`m_decorators`、`m_logger`、`m_record`、`m_datasize`、`system.cmd` |
 | `browser` | patchright | `m_patchright` |
 | `pandas` | pandas | `m_pandas` |
 | `cnloc` | pandas、cnloc、pypinyin | `m_cnloc` |
@@ -41,7 +41,6 @@ pip install "msc-rpa[all]"       # 全部功能（含 pandas / cnloc / 旧版录
 | `msc.m_logger` | 基于 loguru 的 `logger` / `MLogger` / `dec_out_error` |
 | `msc.m_patchright` | `MPatchright`：通过 CDP(9222) 接管 m_chrome，支持独立桌面隐藏/显示窗口、截图、抓取等 |
 | `msc.m_record` | `MRecord` / `@dec_record`：ffmpeg gdigrab 桌面录屏，时间戳命名 + 自动清理 |
-| `msc.m_rpa` | 莫恩设计器通用启动脚本（日志转发、状态同步、停止清理） |
 | `msc.m_datasize` | 数据大小解析/格式化 |
 | `msc.m_pandas` | pandas 读写辅助 |
 | `msc.m_cnloc` | 中文地址提取（需 `cnloc` extra） |
