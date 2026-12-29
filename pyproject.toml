@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "msc-rpa"
-version = "0.1.0"
+version = "0.1.1"
 description = "Windows RPA 工具库：日志、装饰器、Chrome CDP 控制、桌面录屏"
 readme = "README.md"
 license = "MIT"
@@ -12,11 +12,6 @@ license-files = ["LICENSE"]
 requires-python = ">=3.10"
 authors = [{ name = "msc", email = "msc.mail@foxmail.com" }]
 keywords = ["rpa", "windows", "patchright", "cdp", "ffmpeg", "playwright"]
-
-[project.urls]
-Homepage = "https://github.com/msc1013/msc-rpa"
-Repository = "https://github.com/msc1013/msc-rpa"
-Issues = "https://github.com/msc1013/msc-rpa/issues"
 classifiers = [
     "Operating System :: Microsoft :: Windows",
     "Programming Language :: Python :: 3",
@@ -32,6 +27,11 @@ dependencies = [
     "psutil>=5.9,<8",
     "requests>=2.31,<3",
 ]
+
+[project.urls]
+Homepage = "https://github.com/msc1013/msc-rpa"
+Repository = "https://github.com/msc1013/msc-rpa"
+Issues = "https://github.com/msc1013/msc-rpa/issues"
 
 [project.optional-dependencies]
 # Chrome CDP 控制（msc.m_patchright）
