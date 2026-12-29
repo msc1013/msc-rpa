@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "msc-rpa"
 version = "0.1.0"
-description = "Windows RPA 工具库：日志、装饰器、Chrome CDP 控制、桌面录屏、ChatGPT 网页操作封装"
+description = "Windows RPA 工具库：日志、装饰器、Chrome CDP 控制、桌面录屏"
 readme = "README.md"
 requires-python = ">=3.10"
 authors = [{ name = "msc", email = "msc.mail@foxmail.com" }]
@@ -27,7 +27,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# Chrome CDP 控制（msc.m_patchright、msc_1_gpt）
+# Chrome CDP 控制（msc.m_patchright）
 browser = ["patchright>=1.64.3,<2"]
 # 表格处理（msc.m_pandas）
 pandas = ["pandas>=2.3,<3"]
@@ -47,7 +47,7 @@ all = [
 ]
 
 [tool.hatch.build.targets.wheel]
-packages = ["msc", "msc_1_gpt"]
+packages = ["msc"]
 include = [
     "msc/ffmpeg.exe",
 ]
@@ -55,7 +55,6 @@ include = [
 [tool.hatch.build.targets.sdist]
 include = [
     "/msc",
-    "/msc_1_gpt",
     "/README.md",
     "/pyproject.toml",
 ]

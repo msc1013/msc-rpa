@@ -1,14 +1,14 @@
 # msc-rpa
 
-Windows RPA 工具库：日志、装饰器、Chrome CDP 控制、桌面录屏、ChatGPT 网页操作封装。
+Windows RPA 工具库：日志、装饰器、Chrome CDP 控制、桌面录屏。
 
-> 包名 `msc-rpa`，导入名仍为 `msc`（另有 `msc_1_gpt`）。只支持 Windows。
+> 包名 `msc-rpa`，导入名仍为 `msc`。只支持 Windows。
 
 ## 安装
 
 ```bash
 pip install msc-rpa              # 核心：日志 / 装饰器 / 桌面录屏 / 进程工具
-pip install "msc-rpa[browser]"   # + patchright（m_patchright、msc_1_gpt）
+pip install "msc-rpa[browser]"   # + patchright（m_patchright）
 pip install "msc-rpa[all]"       # 全部功能（含 pandas / cnloc / 旧版录屏）
 ```
 
@@ -17,7 +17,7 @@ pip install "msc-rpa[all]"       # 全部功能（含 pandas / cnloc / 旧版录
 | extra | 依赖 | 对应模块 |
 | --- | --- | --- |
 | （默认） | loguru、psutil、requests | `m_base`、`m_decorators`、`m_logger`、`m_record`、`m_rpa`、`m_datasize`、`system.cmd` |
-| `browser` | patchright | `m_patchright`、`msc_1_gpt` |
+| `browser` | patchright | `m_patchright` |
 | `pandas` | pandas | `m_pandas` |
 | `cnloc` | pandas、cnloc、pypinyin | `m_cnloc` |
 | `video` | mss、numpy、opencv-python-headless | `video.record`（旧版 mss+cv2 录屏） |
@@ -48,7 +48,6 @@ pip install "msc-rpa[all]"       # 全部功能（含 pandas / cnloc / 旧版录
 | `msc.m_cnloc` | 中文地址提取（需 `cnloc` extra） |
 | `msc.system.cmd` | 子进程/进程清理工具 |
 | `msc.video.record` | 旧版 mss+cv2 录屏（保留兼容，新项目建议用 `msc.m_record`） |
-| `msc_1_gpt` | `ChatGPT`：基于 `MPatchright` 的 ChatGPT 网页版操作封装 |
 
 ## 快速上手
 
@@ -84,19 +83,6 @@ page = m.new_page("https://example.com")
 m.show_window()      # 切到 msc_rpa 桌面查看现场
 m.hide_window()      # 切回 Default 桌面，用户在用的窗口不受影响
 ```
-
-### ChatGPT 网页操作（`msc_1_gpt`）
-
-```python
-from msc_1_gpt import ChatGPT
-
-gpt = ChatGPT()                       # 默认 hidden=True，公开方法报错时自动显示窗口
-gpt.list_conversations()
-gpt.ask("用一句话介绍你自己")
-gpt.get_messages(conv_id)
-```
-
-详细说明见 `msc_1_gpt/README.md`。
 
 ## 开发 / 发布
 
