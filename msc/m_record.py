@@ -15,17 +15,16 @@ import sys
 import time
 from pathlib import Path
 
-from msc.m_base import BASE_DIR, DT_FN, datetime_now, time2cn
+from msc.m_base import get_base_dir, DT_FN, datetime_now, time2cn
 from msc.m_logger import logger
 
 FFMPEG_PATH = Path(__file__).absolute().parent / 'ffmpeg.exe'
-RECORD_DIR = BASE_DIR / 'record'
 
 
 class MRecord:
     """桌面录屏（ffmpeg gdigrab + libx264）
 
-    :param dir_path: 保存目录，默认 rpa/record
+    :param dir_path: 保存目录，默认 BASE_DIR/record（BASE_DIR 默认为启动时的当前工作目录，可用 set_base_dir 修改）
     :param prefix: 文件名前缀，默认调用脚本名（python -c 时为 'record'）；文件名 {prefix}_{YYYY-MM-DD_HH-MM-SS}.mp4
     :param fps: 采集帧率
     :param quality: x264 CRF，越小越清晰、文件越大（18~28 常用）
@@ -38,7 +37,7 @@ class MRecord:
 
     def __init__(self, dir_path=None, prefix=None, fps=15, quality=28, preset='ultrafast',
                  screen=None, mouse=True, keep=10, max_days=7):
-        self.dir_path = Path(dir_path) if dir_path else RECORD_DIR
+        self.dir_path = Path(dir_path) if dir_path else get_base_dir() / 'record'
         self.prefix = prefix or self._script_name()
         self.fps = fps
         self.quality = quality

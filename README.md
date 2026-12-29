@@ -24,19 +24,29 @@ pip install "msc-rpa[all]"       # 全部功能（含 pandas / cnloc / 旧版录
 
 ## 目录约定
 
-`msc.m_base.BASE_DIR` 默认为 `msc` 包的上一级目录：
+所有默认路径都相对 `BASE_DIR`：
 
-- 源码/项目内使用：即项目根目录，`logs/`、`record/`、`chrome-win64/` 都放在这里
-- pip 安装到 `site-packages` 后使用：自动退回**当前工作目录**
+- `BASE_DIR` 默认为**启动时的当前工作目录**（也支持环境变量 `MSC_BASE_DIR` 覆盖）
+- 启动后可以用 `set_base_dir()` 设置一次，本次运行的 `logs/`、`record/`、`chrome-win64/` 都跟着走：
 
-`msc.m_patchright` 从 `BASE_DIR/chrome-win64/*/m_chrome.exe`（或 `chrome.exe`）定位浏览器；
-录屏默认保存到 `BASE_DIR/record/`。
+```python
+from msc.m_base import set_base_dir, get_base_dir
+
+set_base_dir(r"D:\my_rpa")   # 必须在第一条日志之前 / 第一次使用录屏和浏览器之前调用
+print(get_base_dir(), m_base.BASE_DIR)
+```
+
+- 日志 `logs/temp/MLogger_*.log`
+- `msc.m_patchright` 从 `BASE_DIR/chrome-win64/*/m_chrome.exe`（或 `chrome.exe`）定位浏览器，用户数据在 `BASE_DIR/chrome-win64/chrome-user-data`
+- 录屏默认保存到 `BASE_DIR/record/`
+
+`m_base.BASE_DIR` 仍可读取以兼容旧代码；路径在每次使用时解析，所以先 import 再 `set_base_dir()` 也能生效（但日志一旦初始化过，日志文件位置不会变）。
 
 ## 模块一览
 
 | 模块 | 说明 |
 | --- | --- |
-| `msc.m_base` | 时间/文件/JSON/压缩等基础工具，`BASE_DIR`、`DT_FN` |
+| `msc.m_base` | 时间/文件/JSON/压缩等基础工具，`BASE_DIR`、`get_base_dir()` / `set_base_dir()`、`DT_FN` |
 | `msc.m_decorators` | `dec_try_run`、`dec_while_try`、`dec_wait_for`、`dec_retry`、`while_time`、`while_num` |
 | `msc.m_logger` | 基于 loguru 的 `logger` / `MLogger` / `dec_out_error` |
 | `msc.m_patchright` | `MPatchright`：通过 CDP(9222) 接管 m_chrome，支持独立桌面隐藏/显示窗口、截图、抓取等 |

@@ -14,10 +14,37 @@ from typing import Any, Callable
 from zipfile import ZipFile
 
 ENCODE = 'utf-8'
-_BASE_DIR = Path(__file__).parent.parent.absolute()
-# 以 pip 安装（site-packages）使用时，BASE_DIR 退回当前工作目录，
-# 避免 logs/record/chrome-win64 落到 site-packages 里
-BASE_DIR = Path.cwd().absolute() if _BASE_DIR.name.lower() in ('site-packages', 'dist-packages') else _BASE_DIR
+
+
+def _default_base_dir() -> Path:
+    """默认 BASE_DIR：环境变量 MSC_BASE_DIR > 当前工作目录（启动时）"""
+    env = os.environ.get('MSC_BASE_DIR')
+    if env:
+        return Path(env).expanduser().absolute()
+    return Path.cwd().absolute()
+
+
+_base_dir = _default_base_dir()
+# 兼容旧代码直接读取 BASE_DIR；运行时动态获取/修改请用 get_base_dir() / set_base_dir()
+BASE_DIR = _base_dir
+
+
+def get_base_dir() -> Path:
+    """获取当前 BASE_DIR（logs、record、chrome-win64 都基于它）"""
+    return _base_dir
+
+
+def set_base_dir(path=None) -> Path:
+    """设置本次运行统一使用的 BASE_DIR，影响 logs、record、chrome-win64 的默认位置
+
+    :param path: 新的目录路径；传 None 恢复默认值
+    :return: 设置后的 BASE_DIR
+    注意：日志若已经初始化过，日志文件位置不会跟着变，请在第一条日志之前调用
+    """
+    global _base_dir, BASE_DIR
+    _base_dir = _default_base_dir() if path is None else Path(path).expanduser().absolute()
+    BASE_DIR = _base_dir
+    return _base_dir
 
 # 日期时间
 DT_YMD = '%Y-%m-%d'

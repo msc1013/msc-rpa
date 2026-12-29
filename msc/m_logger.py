@@ -3,7 +3,7 @@ import time
 
 import inspect
 from loguru import logger as loguru_logger
-from msc.m_base import BASE_DIR, time2cn
+from msc.m_base import get_base_dir, time2cn
 from pathlib import Path
 
 
@@ -49,7 +49,7 @@ class MLogger:
 
         if cls.log_file_out:
             # 设置log目录路径
-            log_dir_path = BASE_DIR / "logs"
+            log_dir_path = get_base_dir() / "logs"
             if cls.log_dir_path:
                 log_dir_path = cls.log_dir_path
 
