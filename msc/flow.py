@@ -18,9 +18,9 @@ from msc.config import get_base_dir, load_config
 from msc.diagnostics import DiagnosticRecorder
 from msc.exceptions import LoginError, RPAEnd
 from msc.feishu import upload_image
-from msc.m_base import datetime_now
-from msc.m_logger import logger
-from msc.m_patchright import MPatchright
+from msc.base import datetime_now
+from msc.logger import logger
+from msc.patchright import MPatchright
 from msc.storage import (
     archive_records,
     backup_files,

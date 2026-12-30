@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from msc.m_base import DT_YMD_HMS
+from msc.base import DT_YMD_HMS
 
 
 def parse_datetime(value) -> datetime | None:

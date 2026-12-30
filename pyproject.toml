@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "msc-rpa"
-version = "0.2.0"
+version = "0.3.0"
 description = "Windows RPA 工具库：日志、装饰器、Chrome CDP 控制、桌面录屏"
 readme = "README.md"
 license = "MIT"
@@ -35,11 +35,11 @@ Repository = "https://github.com/msc1013/msc-rpa"
 Issues = "https://github.com/msc1013/msc-rpa/issues"
 
 [project.optional-dependencies]
-# Chrome CDP 控制（msc.m_patchright）
+# Chrome CDP 控制（msc.patchright）
 browser = ["patchright>=1.64.3,<2"]
-# 表格处理（msc.m_pandas）
+# 表格处理（msc.pandas）
 pandas = ["pandas>=2.3,<3"]
-# 中文地名提取（msc.m_cnloc）
+# 中文地名提取（msc.cnloc）
 cnloc = ["pandas>=2.3,<3", "cnloc>=0.1.7,<0.2", "pypinyin>=0.55,<0.56"]
 # OpenAI 兼容大模型接口（msc.ai）
 ai = ["openai>=1,<4"]

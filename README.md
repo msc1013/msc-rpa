@@ -8,7 +8,7 @@ Windows RPA 工具库：日志、装饰器、Chrome CDP 控制、桌面录屏、
 
 ```bash
 pip install msc-rpa              # 核心：日志 / 装饰器 / 录屏 / 飞书通知 / 存储 / 配置 / 诊断 / 进程工具
-pip install "msc-rpa[browser]"   # + patchright（m_patchright、flow 浏览器骨架）
+pip install "msc-rpa[browser]"   # + patchright（msc.patchright、msc.flow 浏览器骨架）
 pip install "msc-rpa[ai]"        # + openai（msc.ai）
 pip install "msc-rpa[all]"       # 全部功能
 ```
@@ -17,11 +17,11 @@ pip install "msc-rpa[all]"       # 全部功能
 
 | extra | 依赖 | 对应模块 |
 | --- | --- | --- |
-| （默认） | loguru、psutil、requests、tomli（Py3.10） | `m_base`、`m_decorators`、`m_logger`、`m_record`、`m_datasize`、`system.cmd`、`feishu`、`diagnostics`、`storage`、`config` |
-| `browser` | patchright | `m_patchright`、`flow` |
+| （默认） | loguru、psutil、requests、tomli（Py3.10） | `base`、`decorators`、`logger`、`record`、`datasize`、`system.cmd`、`feishu`、`diagnostics`、`storage`、`config` |
+| `browser` | patchright | `patchright`、`flow` |
 | `ai` | openai | `ai` |
-| `pandas` | pandas | `m_pandas` |
-| `cnloc` | pandas、cnloc、pypinyin | `m_cnloc` |
+| `pandas` | pandas | `pandas` |
+| `cnloc` | pandas、cnloc、pypinyin | `cnloc` |
 | `all` | 以上全部 | |
 
 ## 目录约定
@@ -40,7 +40,7 @@ print(get_base_dir())
 
 - 日志 `logs/temp/MLogger_*.log`；错误日志 `logs/temp/errors/error_YYYY-MM-DD.log`（仅在出现 ERROR 时创建）
 - 诊断目录默认 `logs/<流程>/diagnostics/<run_id>/`
-- `msc.m_patchright` 从 `BASE_DIR/chrome-win64/*/m_chrome.exe`（或 `chrome.exe`）定位浏览器，用户数据在 `BASE_DIR/chrome-win64/chrome-user-data`
+- `msc.patchright` 从 `BASE_DIR/chrome-win64/*/m_chrome.exe`（或 `chrome.exe`）定位浏览器，用户数据在 `BASE_DIR/chrome-win64/chrome-user-data`
 - 录屏默认保存到 `BASE_DIR/record/`
 - `msc.config.load_config()` 默认读取 `BASE_DIR/config.toml`，按路径缓存，修改后调用 `clear_config_cache()`
 
@@ -58,26 +58,26 @@ print(get_base_dir())
 | `msc.storage` | 原子 JSON 读写、时间解析、JSONL 归档、`.bak` 备份、登录提醒状态判断 |
 | `msc.ai` | OpenAI 兼容客户端、JSON 提取与重试（需 `ai` extra） |
 | `msc.flow` | `BaseFlow`：浏览器流程生命周期、本地数据清理/原子保存、诊断、登录失败提醒（需 `browser` extra） |
-| `msc.m_base` | 时间/文件/JSON/压缩等基础工具，`DT_FN` |
-| `msc.m_decorators` | `dec_try_run`、`dec_while_try`、`dec_wait_for`、`dec_retry`、`while_time`、`while_num` |
-| `msc.m_logger` | 基于 loguru 的 `logger` / `MLogger` / `dec_out_error`，支持独立错误日志 |
+| `msc.base` | 时间/文件/JSON/压缩等基础工具，`DT_FN` |
+| `msc.decorators` | `dec_try_run`、`dec_while_try`、`dec_wait_for`、`dec_retry`、`while_time`、`while_num` |
+| `msc.logger` | 基于 loguru 的 `logger` / `MLogger` / `dec_out_error`，支持独立错误日志 |
 | `msc.chrome` | Chrome 路径定位（`get_chrome_path` / `get_user_data_dir`）与只读 `cdp_pages` |
-| `msc.m_patchright` | `MPatchright`：通过 CDP(9222) 接管 m_chrome，支持独立桌面隐藏/显示窗口、截图、抓取等，内部新建标签不会混入网站弹窗队列 |
+| `msc.patchright` | `MPatchright`：通过 CDP(9222) 接管 m_chrome，支持独立桌面隐藏/显示窗口、截图、抓取等，内部新建标签不会混入网站弹窗队列 |
 | `msc.system.desktop` | Win32 独立桌面（`launch_on_desktop` / `open_desktop` / `switch_desktop`） |
-| `msc.m_record` | `MRecord` / `@dec_record`：ffmpeg gdigrab 桌面录屏，时间戳命名、自动清理、孤儿录屏进程清理 |
-| `msc.m_datasize` | 数据大小解析/格式化 |
-| `msc.m_pandas` | pandas 读写辅助 |
-| `msc.m_cnloc` | 中文地址提取（需 `cnloc` extra） |
+| `msc.record` | `MRecord` / `@dec_record`：ffmpeg gdigrab 桌面录屏，时间戳命名、自动清理、孤儿录屏进程清理 |
+| `msc.datasize` | 数据大小解析/格式化 |
+| `msc.pandas` | pandas 读写辅助 |
+| `msc.cnloc` | 中文地址提取（需 `cnloc` extra） |
 | `msc.system.cmd` | 子进程/进程清理工具 |
 
 ## 快速上手
 
-### 桌面录屏（`msc.m_record`）
+### 桌面录屏（`msc.record`）
 
 内置单文件精简 `ffmpeg.exe`（约 5 MB，仅含 gdigrab + libx264 + mp4），无需安装 ffmpeg。
 
 ```python
-from msc.m_record import dec_record, MRecord
+from msc.record import dec_record, MRecord
 
 @dec_record(prefix="demo")          # 默认 fps=15, quality=28, preset='ultrafast', keep=10, max_days=7
 def main():
@@ -93,10 +93,10 @@ with MRecord(prefix="demo"):
 - 每次开始前清理父进程已退出的孤儿 `ffmpeg.exe` 录屏进程，避免残留后台录制
 - 只录当前可见桌面（gdigrab），锁屏或独立 Win32 桌面里的隐藏 Chrome 录不到
 
-### 隐藏启动 Chrome / 报错显示（`msc.m_patchright`）
+### 隐藏启动 Chrome / 报错显示（`msc.patchright`）
 
 ```python
-from msc.m_patchright import MPatchright
+from msc.patchright import MPatchright
 
 m = MPatchright()
 m.hidden = True      # True=独立 Win32 桌面(msc_rpa)隐藏运行；False=正常显示

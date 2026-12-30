@@ -8,11 +8,11 @@ def test_imports():
         "msc",
         "msc.config",
         "msc.chrome",
-        "msc.m_base",
-        "msc.m_decorators",
-        "msc.m_logger",
-        "msc.m_datasize",
-        "msc.m_record",
+        "msc.base",
+        "msc.decorators",
+        "msc.logger",
+        "msc.datasize",
+        "msc.record",
         "msc.system.cmd",
         "msc.exceptions",
         "msc.storage",
@@ -41,7 +41,7 @@ def test_base_dir_default_and_set(tmp_path, monkeypatch):
 
 def test_record_default_dir_and_name(tmp_path):
     from msc import config
-    from msc.m_record import MRecord
+    from msc.record import MRecord
 
     old = config.get_base_dir()
     try:
@@ -53,7 +53,7 @@ def test_record_default_dir_and_name(tmp_path):
 
 
 def test_ffmpeg_bundled():
-    from msc.m_record import FFMPEG_PATH
+    from msc.record import FFMPEG_PATH
 
     assert FFMPEG_PATH.exists()
     assert FFMPEG_PATH.stat().st_size > 1_000_000
@@ -80,7 +80,7 @@ def test_chrome_paths(tmp_path):
 
 def test_patchright_import():
     pytest.importorskip("patchright")
-    from msc.m_patchright import MPatchright
+    from msc.patchright import MPatchright
     from msc.system.desktop import DESKTOP_NAME, launch_on_desktop, open_desktop, switch_desktop
 
     assert hasattr(MPatchright, "show_window")
@@ -93,7 +93,7 @@ def test_patchright_import():
 
 def test_drop_internal_page():
     pytest.importorskip("patchright")
-    from msc.m_patchright import MPatchright
+    from msc.patchright import MPatchright
 
     page = object()
     m = object.__new__(MPatchright)
@@ -105,11 +105,11 @@ def test_drop_internal_page():
 
 
 def test_record_helpers():
-    from msc import m_record
+    from msc import record
 
-    assert m_record.FFMPEG_PATH.name == "ffmpeg.exe"
-    assert callable(m_record.cleanup_stale_recorders)
-    assert callable(m_record._is_our_recorder)
+    assert record.FFMPEG_PATH.name == "ffmpeg.exe"
+    assert callable(record.cleanup_stale_recorders)
+    assert callable(record._is_our_recorder)
 
 
 def test_load_config_and_cache(tmp_path):

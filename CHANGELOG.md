@@ -1,5 +1,20 @@
 # 更新日志
 
+## 0.3.0
+
+### 破坏性变更
+
+- 移除 `m_` 前缀，模块统一使用简洁命名，不保留旧模块兼容层：
+  - `msc.m_base` → `msc.base`
+  - `msc.m_decorators` → `msc.decorators`
+  - `msc.m_logger` → `msc.logger`
+  - `msc.m_datasize` → `msc.datasize`
+  - `msc.m_record` → `msc.record`
+  - `msc.m_patchright` → `msc.patchright`
+  - `msc.m_pandas` → `msc.pandas`
+  - `msc.m_cnloc` → `msc.cnloc`
+- 包内所有引用、README、测试同步改为新模块名。
+
 ## 0.2.0
 
 ### 新增

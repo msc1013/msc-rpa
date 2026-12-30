@@ -1,8 +1,8 @@
 import functools
 import time
 
-from msc.m_base import Null
-from msc.m_logger import logger
+from msc.base import Null
+from msc.logger import logger
 from typing import Callable
 
 TIMEOUT = 30

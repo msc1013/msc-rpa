@@ -21,8 +21,8 @@ from pathlib import Path
 import psutil
 
 from msc.config import get_base_dir
-from msc.m_base import DT_FN, datetime_now, time2cn
-from msc.m_logger import logger
+from msc.base import DT_FN, datetime_now, time2cn
+from msc.logger import logger
 
 FFMPEG_PATH = Path(__file__).absolute().parent / 'ffmpeg.exe'
 

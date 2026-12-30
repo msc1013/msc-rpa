@@ -5,8 +5,8 @@ from pathlib import Path
 from patchright.sync_api import sync_playwright, Playwright, BrowserContext, Page, Browser, Locator, TimeoutError as PlaywrightTimeoutError
 
 from msc.chrome import PORT, M_CHROME_NAME, get_chrome_path, get_user_data_dir, cdp_pages
-from msc.m_decorators import while_time, dec_while_try, TIMEOUT
-from msc.m_logger import logger
+from msc.decorators import while_time, dec_while_try, TIMEOUT
+from msc.logger import logger
 from msc.system.cmd import processes_clear, run_cmd, run_cmd_subprocess
 from msc.system.desktop import DESKTOP_NAME, launch_on_desktop, open_desktop, switch_desktop
 

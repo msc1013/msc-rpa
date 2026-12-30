@@ -11,8 +11,8 @@ from datetime import datetime
 from pathlib import Path
 
 from msc.config import get_base_dir, load_config
-from msc.m_base import datetime_now
-from msc.m_logger import logger
+from msc.base import datetime_now
+from msc.logger import logger
 
 DEFAULT_CONFIG = {
     'enabled': True,

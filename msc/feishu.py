@@ -13,8 +13,8 @@ from pathlib import Path
 import requests
 
 from msc.config import load_config
-from msc.m_base import datetime_now
-from msc.m_logger import logger
+from msc.base import datetime_now
+from msc.logger import logger
 
 RPA_KEYWORD = 'RPA'
 FEISHU_MAX_RETRIES = 3

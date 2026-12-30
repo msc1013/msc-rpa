@@ -3,7 +3,7 @@ import json
 import time
 
 from msc.config import load_config
-from msc.m_logger import logger
+from msc.logger import logger
 
 
 class AINetworkError(Exception):

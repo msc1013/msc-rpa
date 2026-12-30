@@ -1,5 +1,5 @@
 """Win32 独立桌面工具（隐藏窗口运行 / 切换桌面显示）"""
-from msc.m_logger import logger
+from msc.logger import logger
 
 DESKTOP_NAME = 'msc_rpa'   # hidden=True 时使用的独立桌面名
 _desktop_handles = []      # 保住桌面句柄，避免桌面对象被回收

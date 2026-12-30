@@ -3,7 +3,7 @@ import subprocess
 
 import psutil
 
-from msc.m_logger import logger
+from msc.logger import logger
 
 
 def run_cmd(command: str, out_info=False):
