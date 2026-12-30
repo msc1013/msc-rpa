@@ -1,5 +1,25 @@
 # 更新日志
 
+## 0.2.0
+
+### 新增
+
+- **`msc.feishu`**：飞书自建应用机器人通知模块，包含 tenant_access_token 缓存、图片上传、文本/交互卡片发送、`FeishuNotifier`、`create_flow_notifier`、通用异常卡片与关键词兜底（默认 `RPA`，可通过 `keyword` 修改或关闭）。
+- **`msc.diagnostics`**：`DiagnosticRecorder`，支持页面结构、截图、HTML、上下文抓取，成功/失败分别控制是否保存 HTML，并按天数与数量清理诊断目录；路径统一基于 `BASE_DIR`。
+- **`msc.storage`**：原子 JSON 写入/读取、时间解析、过期判断、JSONL 归档、`.bak` 备份、统一归档记录和登录提醒状态判断。
+- **`msc.config` TOML 支持**：新增 `load_config(path=None, default=None)` 与 `clear_config_cache()`，默认读取 `BASE_DIR/config.toml` 并按路径缓存；Python 3.10 自动依赖 `tomli`。
+- **`msc.ai`**：OpenAI 兼容客户端 `AIClient`、JSON 提取 `extract_json()`、网络异常重试，以及兼容旧用法的 `get_ai_result` / `get_ai_result_for_json`；`openai` 作为 `[ai]` 可选依赖延迟加载。
+- **`msc.flow`**：通用 `BaseFlow` 流程骨架，统一本地数据清理/归档/备份/原子保存、拆分的多 JSON 文件、诊断抓取、登录失败截图与 @所有人通知、登录提醒单次发送控制及异常通知。
+- **`msc.exceptions`**：新增 `RPAEnd`、`WARNING`、`LoginError`、`Continue` 通用异常。
+
+### 优化
+
+- JSON 读取与写入统一走 `msc.storage`，写入采用同目录临时文件 + `fsync` + `os.replace` 原子替换。
+- 飞书通知重试逻辑、token 缓存与卡片构建集中到 `msc.feishu`，关键词兜底统一处理，避免各流程重复实现。
+- 诊断抓取按流程/运行记录拆分模块，配置缺失时使用默认配置而不强制要求 `config.toml`。
+- `BaseFlow` 通过类属性与钩子解耦业务逻辑，通知、诊断、存储均为独立模块，新增 `flow_key` / `chat_id` 便于非按目录名推断的流程使用。
+- 补充新模块冒烟测试，覆盖配置缓存、存储原子写入/归档/备份、飞书卡片与关键词、诊断抓取、JSON 提取和流程成功退出。
+
 ## 0.1.3
 
 ### 新增

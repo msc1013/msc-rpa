@@ -14,6 +14,11 @@ def test_imports():
         "msc.m_datasize",
         "msc.m_record",
         "msc.system.cmd",
+        "msc.exceptions",
+        "msc.storage",
+        "msc.feishu",
+        "msc.diagnostics",
+        "msc.ai",
     ]:
         importlib.import_module(name)
 
@@ -105,3 +110,179 @@ def test_record_helpers():
     assert m_record.FFMPEG_PATH.name == "ffmpeg.exe"
     assert callable(m_record.cleanup_stale_recorders)
     assert callable(m_record._is_our_recorder)
+
+
+def test_load_config_and_cache(tmp_path):
+    from msc.config import clear_config_cache, load_config
+
+    clear_config_cache()
+    cfg_path = tmp_path / "config.toml"
+    cfg_path.write_text('[feishu]\napp_id = "a"\n', encoding="utf-8")
+    assert load_config(cfg_path)["feishu"]["app_id"] == "a"
+    cfg_path.write_text('[feishu]\napp_id = "b"\n', encoding="utf-8")
+    assert load_config(cfg_path)["feishu"]["app_id"] == "a"
+    clear_config_cache()
+    assert load_config(cfg_path)["feishu"]["app_id"] == "b"
+    assert load_config(tmp_path / "missing.toml", default={"x": 1}) == {"x": 1}
+
+
+def test_storage_helpers(tmp_path):
+    from datetime import datetime, timedelta
+
+    from msc.storage import (
+        archive_records,
+        backup_files,
+        is_older_than_days,
+        make_archive_record,
+        parse_datetime,
+        read_json,
+        should_send_login_remind,
+        write_json_atomic,
+    )
+
+    data_path = tmp_path / "data.json"
+    write_json_atomic(data_path, {"中文": "值", "n": 1})
+    assert read_json(data_path)["中文"] == "值"
+    assert read_json(tmp_path / "missing.json", default={}) == {}
+    assert parse_datetime("2026-12-30 10:20:30") == datetime(2026, 12, 30, 10, 20, 30)
+    assert parse_datetime("bad") is None
+    old = (datetime.now() - timedelta(days=31)).strftime("%Y-%m-%d %H:%M:%S")
+    assert is_older_than_days(old, 30) is True
+    assert is_older_than_days("bad", 30) is False
+
+    record = make_archive_record("k", "测试", {"a": 1})
+    archive_path = archive_records(tmp_path / "archive" / "2026-12.jsonl", [record])
+    assert archive_path.read_text(encoding="utf-8").count("\n") == 1
+    backups = backup_files([data_path])
+    assert backups and backups[0].name == "data.json.bak"
+    assert should_send_login_remind({}, "上次提醒时间") is True
+    assert should_send_login_remind({"上次提醒时间": "x"}, "上次提醒时间") is False
+
+
+def test_feishu_card_and_keyword(monkeypatch):
+    from msc import feishu
+
+    card = feishu.build_fs_card(
+        "执行完成", "blue", summary="结果", fields=[feishu.field("流程", "msc_7")],
+        note="备注",
+    )
+    assert card["card"]["header"]["title"]["content"] == "执行完成"
+    payload = feishu._ensure_keyword_payload(
+        {"msg_type": "text", "content": {"text": "hello"}}, "RPA"
+    )
+    assert "RPA" in payload["content"]["text"]
+    payload2 = feishu._ensure_keyword_payload(
+        {"msg_type": "interactive", "card": card["card"]}, "RPA"
+    )
+    assert "RPA" in feishu._card_log_text(payload2)
+
+    calls = []
+
+    class FakeResp:
+        def __init__(self, data):
+            self._data = data
+
+        def json(self):
+            return self._data
+
+    def fake_post(url, **kwargs):
+        calls.append((url, kwargs))
+        if url.endswith("/tenant_access_token/internal"):
+            return FakeResp({"code": 0, "tenant_access_token": "t-test", "expire": 7200})
+        return FakeResp({"code": 0, "data": {"message_id": "om_test"}})
+
+    monkeypatch.setattr(feishu.requests, "post", fake_post)
+    feishu.clear_token_cache()
+    notifier = feishu.FeishuNotifier(
+        "测试流程", "测试", chat_id="oc_test", app_id="app", app_secret="secret",
+        keyword="RPA",
+    )
+    result = notifier.send_text("hello")
+    assert result["code"] == 0
+    assert len(calls) == 2
+    assert "RPA" in calls[1][1]["json"]["content"]
+    feishu.clear_token_cache()
+
+
+def test_diagnostics_capture(tmp_path):
+    from msc import config
+    from msc.diagnostics import DiagnosticRecorder
+
+    class FakePage:
+        url = "https://example.test"
+        closed = False
+
+        def title(self):
+            return "测试页面"
+
+        def evaluate(self, _js):
+            return {"title": "测试页面", "tables": [], "body_text": "正文"}
+
+        def screenshot(self, **_kwargs):
+            return b"fake-png"
+
+        def content(self):
+            return "<html><body>测试</body></html>"
+
+        def is_closed(self):
+            return self.closed
+
+    old = config.get_base_dir()
+    try:
+        config.set_base_dir(tmp_path)
+        recorder = DiagnosticRecorder("demo_flow", "run1", config={})
+        step_dir = recorder.capture_step("步骤1", [("page", FakePage())], {"a": 1})
+        assert step_dir
+        run_dir = tmp_path / "logs" / "demo_flow" / "diagnostics" / "run1"
+        assert (run_dir / "steps").exists()
+        assert list((run_dir / "steps").rglob("structure.json"))
+        assert list((run_dir / "steps").rglob("screenshot.png"))
+        summary = recorder.finish("SUCCESS", "done")
+        assert summary == str(run_dir)
+        assert (run_dir / "summary.json").exists()
+    finally:
+        config.set_base_dir(old)
+
+
+def test_ai_extract_json():
+    from msc.ai import AIResponseError, extract_json
+
+    assert extract_json('说明文字 {"a": 1} 结束') == {"a": 1}
+    assert extract_json('```json\n[{"x": 1}]\n```', as_list=True) == [{"x": 1}]
+    assert extract_json('{"x": 1}', as_list=True) == [{"x": 1}]
+    assert extract_json('{"a": 1}') == {"a": 1}
+    with pytest.raises(AIResponseError):
+        extract_json("没有 JSON")
+
+
+def test_base_flow_success(tmp_path):
+    pytest.importorskip("patchright")
+    from msc import config
+    from msc.exceptions import RPAEnd
+    from msc.flow import BaseFlow
+
+    class DummyFlow(BaseFlow):
+        def __init__(self, data_dir):
+            self.data_dir = data_dir
+            self.notifier = None
+
+        def do_login(self):
+            pass
+
+        def get_chrome(self):
+            pass
+
+        def do_main(self):
+            raise RPAEnd("完成")
+
+    old = config.get_base_dir()
+    try:
+        config.set_base_dir(tmp_path)
+        flow = DummyFlow(tmp_path / "data" / "demo")
+        flow.run()
+        assert (flow.data_dir / "data.json").exists()
+        assert flow.local_data["上次提醒时间"] == ""
+        summaries = list((tmp_path / "logs").rglob("summary.json"))
+        assert summaries
+    finally:
+        config.set_base_dir(old)

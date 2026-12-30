@@ -1,23 +1,25 @@
 # msc-rpa
 
-Windows RPA 工具库：日志、装饰器、Chrome CDP 控制、桌面录屏。
+Windows RPA 工具库：日志、装饰器、Chrome CDP 控制、桌面录屏、飞书通知、诊断抓取、本地状态存储、TOML 配置、AI 接口与通用流程骨架。
 
 > 包名 `msc-rpa`，导入名仍为 `msc`。只支持 Windows。
 
 ## 安装
 
 ```bash
-pip install msc-rpa              # 核心：日志 / 装饰器 / 桌面录屏 / 进程工具
-pip install "msc-rpa[browser]"   # + patchright（m_patchright）
-pip install "msc-rpa[all]"       # 全部功能（含 pandas / cnloc / pypinyin）
+pip install msc-rpa              # 核心：日志 / 装饰器 / 录屏 / 飞书通知 / 存储 / 配置 / 诊断 / 进程工具
+pip install "msc-rpa[browser]"   # + patchright（m_patchright、flow 浏览器骨架）
+pip install "msc-rpa[ai]"        # + openai（msc.ai）
+pip install "msc-rpa[all]"       # 全部功能
 ```
 
 可选依赖组：
 
 | extra | 依赖 | 对应模块 |
 | --- | --- | --- |
-| （默认） | loguru、psutil、requests | `m_base`、`m_decorators`、`m_logger`、`m_record`、`m_datasize`、`system.cmd` |
-| `browser` | patchright | `m_patchright` |
+| （默认） | loguru、psutil、requests、tomli（Py3.10） | `m_base`、`m_decorators`、`m_logger`、`m_record`、`m_datasize`、`system.cmd`、`feishu`、`diagnostics`、`storage`、`config` |
+| `browser` | patchright | `m_patchright`、`flow` |
+| `ai` | openai | `ai` |
 | `pandas` | pandas | `m_pandas` |
 | `cnloc` | pandas、cnloc、pypinyin | `m_cnloc` |
 | `all` | 以上全部 | |
@@ -37,8 +39,10 @@ print(get_base_dir())
 ```
 
 - 日志 `logs/temp/MLogger_*.log`；错误日志 `logs/temp/errors/error_YYYY-MM-DD.log`（仅在出现 ERROR 时创建）
+- 诊断目录默认 `logs/<流程>/diagnostics/<run_id>/`
 - `msc.m_patchright` 从 `BASE_DIR/chrome-win64/*/m_chrome.exe`（或 `chrome.exe`）定位浏览器，用户数据在 `BASE_DIR/chrome-win64/chrome-user-data`
 - 录屏默认保存到 `BASE_DIR/record/`
+- `msc.config.load_config()` 默认读取 `BASE_DIR/config.toml`，按路径缓存，修改后调用 `clear_config_cache()`
 
 `msc.config` 是全项目唯一的路径配置入口，各模块在使用时按需读取，所以先 import 再 `set_base_dir()` 也能生效（但日志一旦初始化过，日志文件位置不会变）。
 
@@ -47,7 +51,13 @@ print(get_base_dir())
 | 模块 | 说明 |
 | --- | --- |
 | `msc` | 包信息（`__version__`） |
-| `msc.config` | `get_base_dir()` / `set_base_dir()`、`MSC_BASE_DIR` |
+| `msc.config` | `get_base_dir()` / `set_base_dir()`、`MSC_BASE_DIR`、TOML `load_config()` / `clear_config_cache()` |
+| `msc.exceptions` | 通用流程异常：`RPAEnd`、`WARNING`、`LoginError`、`Continue` |
+| `msc.feishu` | 飞书自建应用通知：token 缓存、上传图片、发送文本/卡片、`FeishuNotifier`、关键词兜底 |
+| `msc.diagnostics` | `DiagnosticRecorder`：页面结构/截图/HTML/上下文抓取与清理 |
+| `msc.storage` | 原子 JSON 读写、时间解析、JSONL 归档、`.bak` 备份、登录提醒状态判断 |
+| `msc.ai` | OpenAI 兼容客户端、JSON 提取与重试（需 `ai` extra） |
+| `msc.flow` | `BaseFlow`：浏览器流程生命周期、本地数据清理/原子保存、诊断、登录失败提醒（需 `browser` extra） |
 | `msc.m_base` | 时间/文件/JSON/压缩等基础工具，`DT_FN` |
 | `msc.m_decorators` | `dec_try_run`、`dec_while_try`、`dec_wait_for`、`dec_retry`、`while_time`、`while_num` |
 | `msc.m_logger` | 基于 loguru 的 `logger` / `MLogger` / `dec_out_error`，支持独立错误日志 |
@@ -95,6 +105,38 @@ page = m.new_page("https://example.com")
 m.show_window()      # 切到 msc_rpa 桌面查看现场
 m.hide_window()      # 切回 Default 桌面，用户在用的窗口不受影响
 ```
+
+### 流程骨架与配套模块
+
+```python
+from msc.feishu import create_flow_notifier
+from msc.flow import BaseFlow
+from msc.exceptions import RPAEnd
+
+
+class DemoFlow(BaseFlow):
+    data_dir = ...                  # 当前流程 data 目录
+    data_cleanup_key = "demo"
+    split_data_keys = ("记录",)      # 大体积记录单独存 记录.json
+
+    def default_local_data(self):
+        return {"记录": {}}
+
+    def do_login(self):
+        ...
+
+    def do_main(self):
+        self.capture_step("列表页")
+        ...
+
+
+notifier = create_flow_notifier("demo", "演示流程", "演示")
+```
+
+- `msc.feishu` 默认通过消息内容兜底包含 `RPA`，可用 `keyword` 参数自定义或传 `None` 关闭；不要把业务卡片模板放进包内。
+- `msc.diagnostics` 默认写入 `BASE_DIR/logs/<流程>/diagnostics/<run_id>/`，配置可放在 `config.toml` 的 `[diagnostics]`。
+- `msc.storage` 的 `write_json_atomic()` / `archive_records()` / `backup_files()` 可独立使用。
+- `msc.ai` 使用 `openai` 依赖延迟加载，只有调用客户端时才需要安装；配置默认读取 `[tokenhub]`。
 
 ## 开发 / 发布
 
