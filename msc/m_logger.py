@@ -52,7 +52,7 @@ class MLogger:
             # 设置log目录路径
             log_dir_path = get_base_dir() / "logs"
             if cls.log_dir_path:
-                log_dir_path = cls.log_dir_path
+                log_dir_path = Path(cls.log_dir_path)
 
             # 子目录名称
             if cls.log_child_dir_name:
@@ -67,6 +67,7 @@ class MLogger:
                 log_prefix = cls.__name__
 
             # 文件输出
+            log_dir_path.mkdir(parents=True, exist_ok=True)
             loguru_logger.add(
                 sink=log_dir_path / f"{log_prefix}_{{time:YYYY-MM-DD_HH-mm-ss}}.log",
                 level="INFO",
@@ -76,6 +77,21 @@ class MLogger:
                 backtrace=True,  # 是否显示堆栈链路
                 diagnose=False,  # 文件日志不打印局部变量值，避免密码/密钥等落盘
                 encoding="utf-8",
+            )
+
+            # 单独的错误日志：只记录 ERROR 及以上级别，按天分文件，便于快速定位失败
+            error_dir = log_dir_path / "errors"
+            error_dir.mkdir(parents=True, exist_ok=True)
+            loguru_logger.add(
+                sink=error_dir / "error_{time:YYYY-MM-DD}.log",
+                level="ERROR",
+                format=log_format,
+                retention="30 days",
+                enqueue=False,
+                backtrace=True,
+                diagnose=False,
+                encoding="utf-8",
+                delay=True,  # 首次真正写入 ERROR 时才创建错误日志文件
             )
 
         MLogger._logger_init_done = True

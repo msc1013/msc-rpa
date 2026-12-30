@@ -19,6 +19,7 @@ class MPatchright:
     page: Page = None
     _pages: set = None
     _new_pages: list = None  # page 事件推送过来的新标签队列（get_new_page 用）
+    _internal_pages: set = None  # 程序内部创建的标签，不算网站弹出的新标签
 
     _arguments_list = (
         # '--user-agent=iphone',  # 设置 user agent（访问手机版页面）
@@ -179,8 +180,16 @@ class MPatchright:
         """记录当前标签，并监听 context 的 page 事件（网站自己弹出的新标签能实时收到）"""
         self._pages = set(self.context.pages)
         self._new_pages = []
+        self._internal_pages = set()
         queue = self._new_pages  # 绑定当前队列对象，旧 context 的事件不会串到新队列
-        self.context.on('page', lambda page: queue.append(page))
+        internal = self._internal_pages
+        self.context.on('page', lambda page: None if page in internal else queue.append(page))
+
+    def _drop_internal_page(self, page):
+        """把程序内部创建的标签（new_page / close_all_pages）排除出 get_new_page 的新标签队列"""
+        self._internal_pages.add(page)
+        if self._new_pages and page in self._new_pages:
+            self._new_pages.remove(page)
 
     def re_cdp(self):
         """强制同步 CDP 的标签页列表。
@@ -233,6 +242,7 @@ class MPatchright:
     def new_page(self, url=''):
         """创建新页面"""
         page = self.context.new_page()
+        self._drop_internal_page(page)
         page.bring_to_front()
         self._pages = set(self.pages())
         if url:
@@ -276,6 +286,7 @@ class MPatchright:
     def close_all_pages(self, *, goto_url='', timeout: float | int | None = None):
         """关闭所有标签，并打开新标签"""
         self.page = self.context.new_page()
+        self._drop_internal_page(self.page)
         logger.info('关闭所有标签.')
         for page in self.pages():
             if page is not self.page:

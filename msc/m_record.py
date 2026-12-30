@@ -4,22 +4,104 @@
 - 类 MRecord：也可以 with 上下文或手动 start()/stop()
 - 文件名带时间戳：{dir_path}/{prefix}_{YYYY-MM-DD_HH-MM-SS}.mp4
 - 自动清理：每次开始录制前清理旧的 {prefix}_*.mp4（超过 max_days 或超过 keep 个）
+- 孤儿进程清理：每个流程进程首次录屏前，清理父进程已退出的旧 ffmpeg.exe 录屏进程（不影响其他正在运行的流程录屏）
 - ffmpeg 用 msc 目录下的单文件 ffmpeg.exe（相对本文件定位，不依赖 PATH）
 
 只录当前可见的桌面（gdigrab）：锁屏会录到锁屏画面，也录不到独立桌面（msc_rpa）里的隐藏 Chrome。
 """
 import atexit
 import functools
+import os
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
+
+import psutil
 
 from msc.config import get_base_dir
 from msc.m_base import DT_FN, datetime_now, time2cn
 from msc.m_logger import logger
 
 FFMPEG_PATH = Path(__file__).absolute().parent / 'ffmpeg.exe'
+
+_cleanup_lock = threading.Lock()
+_cleanup_done = False
+
+
+def _is_our_recorder(proc: psutil.Process) -> bool:
+    """判断进程是否为当前包内 ffmpeg.exe 的录屏进程"""
+    try:
+        if (proc.name() or '').lower() != FFMPEG_PATH.name.lower():
+            return False
+    except (psutil.NoSuchProcess, psutil.ZombieProcess, psutil.AccessDenied):
+        return False
+    try:
+        exe = proc.exe()
+    except (psutil.NoSuchProcess, psutil.ZombieProcess):
+        return False
+    except psutil.AccessDenied:
+        return False  # 无法确认 exe 路径时不处理，避免误杀同名的其他 ffmpeg 进程
+    return os.path.normcase(os.path.abspath(exe)) == os.path.normcase(os.path.abspath(str(FFMPEG_PATH)))
+
+
+def _is_orphan(proc: psutil.Process) -> bool:
+    """父进程已退出视为孤儿进程；无法判断时保守返回 False"""
+    try:
+        parent = proc.parent()
+    except psutil.NoSuchProcess:
+        return False
+    except psutil.AccessDenied:
+        return False
+    if parent is None:
+        return True
+    try:
+        return not parent.is_running()
+    except psutil.NoSuchProcess:
+        return True
+    except psutil.AccessDenied:
+        return False
+
+
+def cleanup_stale_recorders() -> int:
+    """清理父进程已退出的孤儿 ffmpeg.exe 录屏进程，每个 Python 进程只执行一次
+
+    :return: 清理的进程数量
+    """
+    global _cleanup_done
+    with _cleanup_lock:
+        if _cleanup_done:
+            return 0
+        _cleanup_done = True
+
+    cleaned = 0
+    for proc in psutil.process_iter(['pid', 'name']):
+        try:
+            if not _is_our_recorder(proc) or not _is_orphan(proc):
+                continue
+            pid = proc.pid
+            logger.info(f'发现孤儿录屏进程 pid={pid}，正在结束')
+            proc.terminate()
+            try:
+                proc.wait(timeout=3)
+            except psutil.TimeoutExpired:
+                logger.warning(f'孤儿录屏进程 pid={pid} 超时未退出，强制结束')
+                proc.kill()
+                try:
+                    proc.wait(timeout=2)
+                except psutil.TimeoutExpired:
+                    logger.warning(f'孤儿录屏进程 pid={pid} 强制结束超时')
+                    continue
+            cleaned += 1
+            logger.info(f'已清理孤儿录屏进程 pid={pid}')
+        except psutil.NoSuchProcess:
+            continue
+        except psutil.AccessDenied:
+            logger.warning(f'无权限检查/清理进程 pid={proc.pid}')
+        except Exception:
+            logger.exception(f'清理孤儿录屏进程失败 pid={proc.pid}')
+    return cleaned
 
 
 class MRecord:
@@ -86,6 +168,10 @@ class MRecord:
             return self.path
         if not FFMPEG_PATH.exists():
             raise FileNotFoundError(f'找不到 ffmpeg: {FFMPEG_PATH}')
+        try:
+            cleanup_stale_recorders()
+        except Exception:
+            logger.exception('检查/清理孤儿录屏进程失败')
         self.dir_path.mkdir(parents=True, exist_ok=True)
         # 马上要新增 1 个文件，旧文件只保留 keep-1 个
         deleted = self._clean(self.keep - 1 if self.keep is not None else None)

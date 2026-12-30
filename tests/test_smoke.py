@@ -84,3 +84,24 @@ def test_patchright_import():
     assert callable(launch_on_desktop)
     assert callable(open_desktop)
     assert callable(switch_desktop)
+
+
+def test_drop_internal_page():
+    pytest.importorskip("patchright")
+    from msc.m_patchright import MPatchright
+
+    page = object()
+    m = object.__new__(MPatchright)
+    m._new_pages = [page]
+    m._internal_pages = set()
+    m._drop_internal_page(page)
+    assert page in m._internal_pages
+    assert page not in m._new_pages
+
+
+def test_record_helpers():
+    from msc import m_record
+
+    assert m_record.FFMPEG_PATH.name == "ffmpeg.exe"
+    assert callable(m_record.cleanup_stale_recorders)
+    assert callable(m_record._is_our_recorder)
