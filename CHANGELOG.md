@@ -1,5 +1,19 @@
 # 更新日志
 
+## 0.3.1
+
+### 修复
+
+- `msc.datasize.DataSize` 不再接受 `bool`，传入 `True`/`False` 会抛出 `TypeError`，避免被隐式当作 1/0 字节。
+- `msc.base.get_first_file_path()` 只返回目录中的文件，跳过子目录；没有文件时返回 `None`。
+- `msc.ai` 兼容函数参数名 `thingking` 改为 `thinking`。
+
+### 文档
+
+- 修正 `msc.feishu` 异常卡片中写死的 `RPA` 标题和“综调登录失败页面截图”文案，改为按 `keyword` 生成标题并支持 `image_alt`。
+- 同步修正 `patchright`、`decorators`、`logger`、`datasize`、`cnloc`、`base`、`diagnostics`、`system.cmd`、`record`、`config` 等模块的注释和文档字符串。
+- 更新 README 示例、`pyproject.toml` 描述和关键词。
+
 ## 0.3.0
 
 ### 破坏性变更

@@ -1,7 +1,4 @@
-# extract_locations.py
-"""
-从自由文本中提取多个中文地名，依赖 cnloc，不修改其源码。
-"""
+"""中文地名提取工具，依赖 cnloc，不修改其源码。"""
 import pandas as pd
 import re
 from cnloc import (
@@ -67,7 +64,7 @@ def get_locations(text: str, year=DEFAULT_YEAR, county_short=True,
 
 
 def find_city_pinyin(text: str):
-    """返回 [(拼音小写, start, end), ...]，text[start:end] 为原文片段。含城市+省份。"""
+    """查找文本中的城市/省份拼音，返回 DataFrame，列为 name、start、end。"""
     if not text.strip():
         return pd.DataFrame()
 

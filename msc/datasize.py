@@ -29,8 +29,8 @@ class DataSize(int):
     def _to_bytes(cls, value) -> int:
         if isinstance(value, DataSize):
             return int(value)
-        if isinstance(value, bool):  # 防止 True 被当 1B
-            return int(value)
+        if isinstance(value, bool):  # 拒绝 bool，避免 True/False 被隐式当作 1/0 字节
+            raise TypeError(f'不支持 bool 类型: {value!r}')
         if isinstance(value, (int, float)):
             return int(value)
         if isinstance(value, str):

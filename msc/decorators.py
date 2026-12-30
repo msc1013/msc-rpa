@@ -140,7 +140,7 @@ def dec_wait_for(timeout=TIMEOUT, interval=INTERVAL,
                  catch=Exception, exclude=(),
                  raise_error=False, out_error=False,
                  false=False):
-    """装饰器，等待条件成立。重复执行目标方法直到返回值为 True，超时抛出异常或返回 false 绑定的值 (ignore_error=True)"""
+    """装饰器，等待条件成立。重复执行目标方法直到返回值为 True，超时抛出异常或返回 false 指定的值"""
 
     def decorator(func):
         wrapped = dec_try_run(catch=catch, exclude=exclude, out_error=out_error)(func)
@@ -171,7 +171,7 @@ def dec_retry(num=2,
     ex_call 为异常时钩子函数，会传入目标方法的所有参数
     catch 为需要捕获的异常，默认为所有异常
     exclude 为需要忽略的异常，默认不忽略任何异常
-    out_error 是否输出异常信息到日志
+    out_error 是否输出异常堆栈到日志；失败次数与重试提示仍会记录
     """
 
     def decorator(func):

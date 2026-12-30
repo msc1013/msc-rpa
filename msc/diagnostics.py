@@ -161,7 +161,7 @@ class DiagnosticRecorder:
     def capture_step(self, tag: str, pages: list[tuple[str, object]] | None = None,
                      data: dict | None = None, status: str = 'success',
                      error: str = '') -> str:
-        """抓取一个步骤；status: success / skip / failure。异常只记警告，不影响主流程"""
+        """抓取一个步骤；status: success / skip / failure。异常只记录日志，不影响主流程"""
         if not self.enabled:
             return ''
         is_failure = status == 'failure'

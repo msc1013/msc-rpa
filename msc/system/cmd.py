@@ -7,7 +7,7 @@ from msc.logger import logger
 
 
 def run_cmd(command: str, out_info=False):
-    """执行控制台命令"""
+    """同步执行控制台命令并返回输出文本"""
     ret = os.popen(f'{command} 2>&1').read().strip()
     if out_info:
         if '\n' in ret:
@@ -17,7 +17,7 @@ def run_cmd(command: str, out_info=False):
 
 
 def run_cmd_subprocess(command: str):
-    """执行命令，分离进程"""
+    """后台分离启动命令，不等待退出"""
     subprocess.Popen(
         command,
         stdin=subprocess.DEVNULL,
@@ -28,12 +28,12 @@ def run_cmd_subprocess(command: str):
 
 
 def task_kill(process: str, out_info=False):
-    """杀死任务"""
+    """按进程名强制结束进程"""
     return run_cmd(f'taskkill /IM {process} /F', out_info)
 
 
 def processes_clear(info: str, *processes: str):
-    """多进程清理"""
+    """按进程名批量清理进程并记录日志"""
     logger.info('\n'.join((
         info,
         '=' * 80,
@@ -43,7 +43,7 @@ def processes_clear(info: str, *processes: str):
 
 
 def process_exist(process_name: str):
-    """获取进程pid"""
+    """按进程名查找 PID，找不到返回 None"""
     for pid in psutil.pids():
         if psutil.Process(pid).name() == process_name:
             return pid

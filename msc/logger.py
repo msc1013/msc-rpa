@@ -9,12 +9,12 @@ from pathlib import Path
 
 
 class MLogger:
-    """日志模块"""
+    """日志初始化与文件输出配置"""
     _logger_init_done = False  # 用于标记初始化是否完成
 
-    log_dir_path = None  # 给这个变量赋值，用于手动指定日志路径，默认为执行文件所在目录
-    log_child_dir_name = None  # 给这个变量赋值，用于手动指定日志文件子文件夹名称，默认无子文件夹
-    log_prefix = None  # 给这个变量赋值，用于手动指定日志文件前缀名称，默认为脚本文件名
+    log_dir_path = None  # 手动指定日志目录，默认 BASE_DIR/logs/<子目录>（未指定子目录时为 temp）
+    log_child_dir_name = None  # 手动指定日志文件子文件夹名称，默认无子文件夹（使用 temp）
+    log_prefix = None  # 手动指定日志文件前缀，默认为类名 MLogger
     log_file_out = True  # 是否写入文件
 
     def __init__(self):
@@ -98,6 +98,8 @@ class MLogger:
 
 
 class LazyLogger:
+    """惰性初始化 MLogger，首次使用日志方法时才创建 handler"""
+
     def __getattr__(self, item):
         # noinspection PyProtectedMember
         if not MLogger._logger_init_done:
@@ -105,7 +107,7 @@ class LazyLogger:
         return getattr(loguru_logger, item)
 
 
-Logger = type(loguru_logger)
+Logger = type(loguru_logger)  # 提供给 LazyLogger 的类型提示
 # noinspection PyTypeChecker
 logger: Logger = LazyLogger()
 

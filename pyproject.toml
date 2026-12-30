@@ -4,14 +4,14 @@ build-backend = "hatchling.build"
 
 [project]
 name = "msc-rpa"
-version = "0.3.0"
-description = "Windows RPA 工具库：日志、装饰器、Chrome CDP 控制、桌面录屏"
+version = "0.3.1"
+description = "Windows RPA 工具库：日志、装饰器、Chrome CDP 控制、桌面录屏、飞书通知、诊断抓取、本地存储、AI 接口与流程骨架"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.10"
 authors = [{ name = "msc", email = "msc.mail@foxmail.com" }]
-keywords = ["rpa", "windows", "patchright", "cdp", "ffmpeg", "playwright"]
+keywords = ["rpa", "windows", "patchright", "cdp", "ffmpeg", "playwright", "feishu"]
 classifiers = [
     "Operating System :: Microsoft :: Windows",
     "Programming Language :: Python :: 3",

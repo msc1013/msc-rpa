@@ -135,14 +135,14 @@ class AIClient:
         raise last_error
 
 
-def get_ai_result(content: str, thingking: bool = False, client: AIClient | None = None):
+def get_ai_result(content: str, thinking: bool = False, client: AIClient | None = None):
     """兼容旧调用：返回 OpenAI 原始响应对象"""
     client = client or AIClient.from_config()
-    return client._create_completion(content, thinking=thingking)
+    return client._create_completion(content, thinking=thinking)
 
 
-def get_ai_result_for_json(content: str, lst: bool = False, thingking: bool = False,
+def get_ai_result_for_json(content: str, lst: bool = False, thinking: bool = False,
                            client: AIClient | None = None):
     """兼容旧调用：请求并返回解析后的 JSON"""
     client = client or AIClient.from_config()
-    return client.chat_json(content, as_list=lst, thinking=thingking)
+    return client.chat_json(content, as_list=lst, thinking=thinking)

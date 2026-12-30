@@ -267,17 +267,29 @@ class FeishuNotifier:
 
     def send_error(self, message, login: bool = False, mention_all: bool = False,
                    image_key: str | None = None, chat_id: str | None = None,
-                   use_app: bool = True, raise_on_error: bool = False):
-        """通用异常/登录失败卡片；mention_all 时摘要 @所有人，image_key 可内嵌图片"""
+                   use_app: bool = True, raise_on_error: bool = False,
+                   image_alt: str = '登录失败页面截图'):
+        """发送通用异常/登录失败卡片
+
+        :param message: 错误信息
+        :param login: 是否为登录失败卡片
+        :param mention_all: 是否在摘要中 @所有人
+        :param image_key: 可选的飞书图片 image_key，会内嵌到卡片中
+        :param chat_id: 覆盖发送群 chat_id
+        :param use_app: 保留参数，兼容旧调用
+        :param raise_on_error: 发送失败时是否继续抛出异常，默认仅记录日志
+        :param image_alt: 内嵌图片的替代文本
+        """
         short_name = self.short_name
+        prefix = f'{self.keyword} ' if self.keyword else ''
         if login:
-            title = f'❌ RPA 无法执行 · {short_name}'
+            title = f'❌ {prefix}无法执行 · {short_name}'
             summary = '**登录态失效或系统访问失败，流程已停止。**'
             if mention_all:
                 summary = '<at user_id="all">所有人</at>\n' + summary
             error_type = '登录失败'
         else:
-            title = f'❌ RPA 执行异常 · {short_name}'
+            title = f'❌ {prefix}执行异常 · {short_name}'
             summary = '**流程执行异常，已停止。**'
             if mention_all:
                 summary = '<at user_id="all">所有人</at>\n' + summary
@@ -294,7 +306,7 @@ class FeishuNotifier:
             payload['card']['elements'].append({
                 'tag': 'img',
                 'img_key': image_key,
-                'alt': {'tag': 'plain_text', 'content': '综调登录失败页面截图'},
+                'alt': {'tag': 'plain_text', 'content': image_alt},
             })
         target_chat_id = str(chat_id or self.chat_id or '').strip()
         try:

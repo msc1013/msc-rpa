@@ -55,6 +55,8 @@ def _load_config_cached(path_str: str) -> dict:
 def load_config(path: Path | str | None = None, default=None) -> dict:
     """加载 TOML 配置；默认读取 BASE_DIR/config.toml，结果按路径缓存
 
+    返回的是缓存字典本身，如需修改请先复制，避免污染缓存。
+
     :param path: 指定配置文件路径；None 时读取 get_base_dir()/config.toml
     :param default: 配置文件不存在时返回的默认值；为 None 时抛出 FileNotFoundError
     """

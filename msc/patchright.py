@@ -12,7 +12,7 @@ from msc.system.desktop import DESKTOP_NAME, launch_on_desktop, open_desktop, sw
 
 
 class MPatchright:
-    """patchright相关工具"""
+    """Patchright 浏览器控制封装"""
     playwright: Playwright = None
     browser: Browser = None
     context: BrowserContext = None
@@ -113,7 +113,7 @@ class MPatchright:
         switch_desktop('Default')
 
     def run_chrome_process(self):
-        """单纯启动一个能被接管的chrome进程，推荐直接用run_chrome
+        """单纯启动一个能被接管的 Chrome 进程，推荐直接用 get_chrome()
 
         hidden：False 正常显示；True 启动到独立 Win32 桌面 msc_rpa（看不到窗口）
         """
@@ -143,7 +143,7 @@ class MPatchright:
 
     @staticmethod
     def clear_chrome_process():
-        """进程清理"""
+        """按进程名清理 m_chrome 相关进程"""
         processes_clear('M_CHROME 相关进程清理', M_CHROME_NAME)
 
     def get_chrome(self, run_chrome=True, bring_to_front=True):
@@ -208,6 +208,7 @@ class MPatchright:
         return self.context.pages
 
     def get_url(self, page=None):
+        """获取标签页当前地址（默认当前 page）"""
         if not page:
             page = self.page
         self.re_cdp()

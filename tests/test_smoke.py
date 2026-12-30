@@ -112,6 +112,26 @@ def test_record_helpers():
     assert callable(record._is_our_recorder)
 
 
+def test_datasize_rejects_bool():
+    from msc.datasize import DataSize
+
+    assert DataSize("1G") == 1024 ** 3
+    with pytest.raises(TypeError):
+        DataSize(True)
+
+
+def test_get_first_file_path(tmp_path):
+    from msc.base import get_first_file_path
+
+    (tmp_path / "sub").mkdir()
+    file_path = tmp_path / "demo.txt"
+    file_path.write_text("x", encoding="utf-8")
+    assert get_first_file_path(tmp_path) == file_path
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    assert get_first_file_path(empty) is None
+
+
 def test_load_config_and_cache(tmp_path):
     from msc.config import clear_config_cache, load_config
 
@@ -201,6 +221,18 @@ def test_feishu_card_and_keyword(monkeypatch):
     assert result["code"] == 0
     assert len(calls) == 2
     assert "RPA" in calls[1][1]["json"]["content"]
+
+    import json
+
+    calls.clear()
+    custom = feishu.FeishuNotifier(
+        "测试流程", "测试", chat_id="oc_test", app_id="app", app_secret="secret",
+        keyword="ALERT",
+    )
+    assert custom.send_error("boom", login=True, image_key="img_test")["code"] == 0
+    card = json.loads(calls[-1][1]["json"]["content"])
+    assert "ALERT" in card["header"]["title"]["content"]
+    assert card["elements"][-1]["alt"]["content"] == "登录失败页面截图"
     feishu.clear_token_cache()
 
 

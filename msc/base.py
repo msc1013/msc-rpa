@@ -28,7 +28,7 @@ DT_FN = f'{DT_YMD}_{DT_HMS_FN}'
 def datetime_now(fmt=DT_YMD_HMS,
                  offset_days=0, offset_weeks=0,
                  offset_hours=0, offset_minutes=0, offset_seconds=0):
-    """返回当前日期时间字符串。默认 %F %T == %Y-%m-%d %H:%M:%S"""
+    """返回当前日期时间字符串。默认格式为 YYYY-MM-DD HH:MM:SS"""
     dt = datetime.now() + timedelta(days=offset_days,
                                     weeks=offset_weeks,
                                     hours=offset_hours,
@@ -40,7 +40,7 @@ def datetime_now(fmt=DT_YMD_HMS,
 def date_now(fmt=DT_YMD,
              offset_days=0, offset_weeks=0,
              offset_hours=0, offset_minutes=0, offset_seconds=0):
-    """返回当前日期字符串。默认 %F == %Y-%m-%d"""
+    """返回当前日期字符串。默认格式为 YYYY-MM-DD"""
     return datetime_now(fmt, offset_days, offset_weeks, offset_hours, offset_minutes, offset_seconds)
 
 
@@ -53,7 +53,7 @@ def hex_time(upper=False):
 
 def datetime_sub(s1: str | date | datetime, s2: str | date | datetime,
                  s1_fmt=DT_YMD_HMS, s2_fmt=DT_YMD_HMS) -> timedelta:
-    """计算两个日期字符串或两个datetime的时间差值"""
+    """计算两个日期字符串、date 或 datetime 的时间差值"""
     if isinstance(s1, str):
         s1 = datetime.strptime(s1, s1_fmt)
     if isinstance(s2, str):
@@ -75,9 +75,9 @@ class Null:
 def try_change(obj, type_: Callable, default: Any = Null) -> Any:
     """尝试转换目标对象格式。转换失败返回default，无default则报错。
 
-    :param obj: 要转换的对象，若可执行则先执行，再转换
-    :param type_: 目标类型，必须可执行
-    :param default: 转换失败时返回的对象，若可执行则先执行，再返回
+    :param obj: 要转换的对象，若可调用则先执行，再转换
+    :param type_: 目标类型，必须可调用
+    :param default: 转换失败时返回的对象，若可调用则先执行，再返回
     :return: 转换后的对象或default
     """
     try:
@@ -99,6 +99,7 @@ def try_round(x, n=2):
 
 
 def try_decimal(x):
+    """尝试转换为 Decimal，失败返回 0"""
     return try_change(x, Decimal, 0)
 
 
@@ -203,7 +204,6 @@ def make_pack(make_path, pack_path, contain_root_dir=True):
     :param make_path: 要打包的目录
     :param pack_path: 压缩包路径
     :param contain_root_dir: 是否包含根目录，若不包含则只打包里面的文件
-    :return:
     """
     if contain_root_dir:
         shutil.make_archive(*str(pack_path).rsplit('.', 1), *os.path.split(make_path))
@@ -216,7 +216,6 @@ def unpack(pack_path: str, unpack_path: str):
 
     :param pack_path: 压缩包路径
     :param unpack_path: 解包路径
-    :return:
     """
     shutil.unpack_archive(pack_path, unpack_path)
 
@@ -256,9 +255,11 @@ def unzip(zip_file, unzip_path=None):
 
 
 def get_first_file_path(dir_path):
-    """获取指定目录下第一个文件的路径"""
-    if listdir := os.listdir(dir_path):
-        return Path(dir_path) / listdir[0]
+    """获取指定目录下第一个文件的路径，没有文件则返回 None"""
+    for name in os.listdir(dir_path):
+        path = Path(dir_path) / name
+        if path.is_file():
+            return path
     return None
 
 
@@ -267,9 +268,8 @@ def deep_create_dir_tree(target_path, dir_tree: Any, key_name='name', key_childr
 
     :param target_path: 起始路径，从哪开始创建目录树
     :param dir_tree: 目录树（支持以下两种格式）
-    :param key_name: 目录树采用字典格式时的键名
-    :param key_children: 目录树采用字典格式时的键名
-    :return:
+    :param key_name: 字典节点中名称字段的键名
+    :param key_children: 字典节点中子节点列表字段的键名
 
     dir_tree = [                            |    dir_tree = [  # 元组列表均可，此处用不同的括号只是为了方便区分
         {'name': 'a1', 'children': [        |        ('a1', [

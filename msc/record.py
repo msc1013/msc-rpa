@@ -7,7 +7,7 @@
 - 孤儿进程清理：每个流程进程首次录屏前，清理父进程已退出的旧 ffmpeg.exe 录屏进程（不影响其他正在运行的流程录屏）
 - ffmpeg 用 msc 目录下的单文件 ffmpeg.exe（相对本文件定位，不依赖 PATH）
 
-只录当前可见的桌面（gdigrab）：锁屏会录到锁屏画面，也录不到独立桌面（msc_rpa）里的隐藏 Chrome。
+只录当前可见的桌面（gdigrab）：锁屏时只能录到锁屏画面，独立桌面（msc_rpa）里的隐藏 Chrome 录不到。
 """
 import atexit
 import functools

@@ -100,6 +100,7 @@ from msc.patchright import MPatchright
 
 m = MPatchright()
 m.hidden = True      # True=独立 Win32 桌面(msc_rpa)隐藏运行；False=正常显示
+m.get_chrome()       # 启动并接管 Chrome
 page = m.new_page("https://example.com")
 
 m.show_window()      # 切到 msc_rpa 桌面查看现场
@@ -109,15 +110,17 @@ m.hide_window()      # 切回 Default 桌面，用户在用的窗口不受影响
 ### 流程骨架与配套模块
 
 ```python
+from pathlib import Path
+
 from msc.feishu import create_flow_notifier
 from msc.flow import BaseFlow
 from msc.exceptions import RPAEnd
 
 
 class DemoFlow(BaseFlow):
-    data_dir = ...                  # 当前流程 data 目录
+    data_dir = Path(r"D:\my_rpa\data\demo")  # 当前流程 data 目录
     data_cleanup_key = "demo"
-    split_data_keys = ("记录",)      # 大体积记录单独存 记录.json
+    split_data_keys = ("记录",)              # 大体积记录单独存 记录.json
 
     def default_local_data(self):
         return {"记录": {}}
@@ -130,7 +133,7 @@ class DemoFlow(BaseFlow):
         ...
 
 
-notifier = create_flow_notifier("demo", "演示流程", "演示")
+DemoFlow.notifier = create_flow_notifier("demo", "演示流程", "演示")
 ```
 
 - `msc.feishu` 默认通过消息内容兜底包含 `RPA`，可用 `keyword` 参数自定义或传 `None` 关闭；不要把业务卡片模板放进包内。
