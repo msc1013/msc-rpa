@@ -47,6 +47,116 @@ print(get_base_dir())
 
 `msc.config` 是全项目唯一的路径配置入口，各模块在使用时按需读取，所以先 import 再 `set_base_dir()` 也能生效（但日志一旦初始化过，日志文件位置不会变）。
 
+### 准备浏览器（`chrome-win64` / `m_chrome.exe`）
+
+`msc-rpa` 不负责下载浏览器，也不会使用系统里已安装的 Chrome。`msc.patchright` 和 `msc.browser` 使用的是放在 `BASE_DIR/chrome-win64` 下的免安装 Chrome，推荐使用官方的 **Chrome for Testing（win64 免安装 zip）**：
+
+- 和普通 Chrome 内核一致，但以压缩包发布，不需要安装、不会自动更新，版本固定，适合作为 RPA 的运行环境。
+- 与系统 Chrome 分开存放，拥有独立的 `chrome-user-data` 用户目录，不会和日常浏览器的配置、扩展或登录态互相影响。
+- 配合独立进程名 `m_chrome.exe`，清理浏览器进程时不会误关用户自己的 Chrome。
+
+#### 1. 下载并解压
+
+手动下载：打开 <https://googlechromelabs.github.io/chrome-for-testing/>，选择 **Stable** 通道、平台 **win64**，下载 `chrome-win64.zip`。
+
+也可以在 PowerShell 中自动获取当前 Stable 版本并解压到 `BASE_DIR`（把第一行改成你的 `BASE_DIR`）：
+
+```powershell
+$base = 'D:\my_rpa'                       # 改为你的 BASE_DIR
+$root = Join-Path $base 'chrome-win64'
+$meta = Invoke-RestMethod 'https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions-with-downloads.json'
+$ver  = $meta.channels.Stable.version
+$url  = ($meta.channels.Stable.downloads.chrome | Where-Object { $_.platform -eq 'win64' }).url
+$stage = Join-Path $env:TEMP "msc-chrome-$ver"
+if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
+New-Item -ItemType Directory -Force -Path $stage, $root | Out-Null
+$zip = Join-Path $stage 'chrome-win64.zip'
+Invoke-WebRequest -Uri $url -OutFile $zip
+Expand-Archive -LiteralPath $zip -DestinationPath $stage -Force
+$target = Join-Path $root "chrome-win64-$ver"
+if (Test-Path -LiteralPath $target) { throw "目标目录已存在，请先确认是否需要升级: $target" }
+Move-Item -LiteralPath (Join-Path $stage 'chrome-win64') -Destination $target
+Remove-Item -LiteralPath $stage -Recurse -Force
+"已安装: $target"
+```
+
+下载地址位于 Google 存储；若当前网络无法访问，可先手动用浏览器下载 `chrome-win64.zip`，再解压到 `BASE_DIR/chrome-win64/chrome-win64-<版本号>/`。
+
+#### 2. 确认目录结构
+
+`msc.chrome.get_chrome_path()` 只会在 `BASE_DIR/chrome-win64` 的**第一层子目录**中查找 `m_chrome.exe` 或 `chrome.exe`，不会递归查找更深层，也不会直接查找 `BASE_DIR/chrome-win64/chrome.exe`。正确结构如下：
+
+```text
+D:\my_rpa\                              # BASE_DIR
+├─ chrome-win64\
+│  ├─ chrome-win64-<版本号>\            # 目录名随意，但要位于 chrome-win64 下一层
+│  │  ├─ chrome.exe
+│  │  ├─ m_chrome.exe                   # 可选，首次使用时也会自动生成
+│  │  └─ chrome.dll、resources 等 Chrome 运行文件
+│  └─ chrome-user-data\                 # 首次启动时自动生成，不要手动创建为空目录
+├─ logs\
+└─ config.toml
+```
+
+注意：
+
+- `chrome.exe` 必须和它同目录的 `chrome.dll`、`locales`、`resources` 等文件放在一起，不能只复制单个 `chrome.exe`。
+- 建议只保留**一个**浏览器版本目录。当前查找逻辑会直接返回匹配到的第一个 `m_chrome.exe` / `chrome.exe`；如果同时放多个版本，实际使用哪个版本不可控。升级时先移除或改名旧版本目录，再放入新版本。
+
+#### 3. 生成 `m_chrome.exe`
+
+- **自动方式（推荐）**：第一次调用 `get_chrome_path()`（例如 `MPatchright.get_chrome()`、`msc-browser chrome start`）时，如果同目录只有 `chrome.exe`，会自动把它复制为 `m_chrome.exe`。
+- **手动方式**：在 Chrome 目录内复制一份 `chrome.exe` 并改名为 `m_chrome.exe`：
+
+```powershell
+$dir = 'D:\my_rpa\chrome-win64\chrome-win64-<版本号>'
+Copy-Item -LiteralPath (Join-Path $dir 'chrome.exe') -Destination (Join-Path $dir 'm_chrome.exe')
+```
+
+`m_chrome.exe` 仍然需要同目录下的其他文件才能运行；这样命名是为了让 `msc-rpa` 只清理自己启动的浏览器进程，不影响系统里普通 Chrome。
+
+#### 4. 对齐 `BASE_DIR`
+
+浏览器目录和用户数据目录都跟随 `BASE_DIR`：
+
+- 默认 `BASE_DIR` 是 Python 启动时的当前工作目录，也可以用环境变量 `MSC_BASE_DIR` 覆盖，或在代码中先调用 `set_base_dir(r"D:\my_rpa")`。
+- 使用 `msc-browser` 时，在 `D:\my_rpa` 目录中运行，或者每条命令加 `--base-dir D:\my_rpa`。否则程序会去另一个 `BASE_DIR/chrome-win64` 下找浏览器并报未找到。
+- 用户数据目录固定为 `BASE_DIR/chrome-win64/chrome-user-data`，由 Chrome 首次启动自动生成。登录态、Cookie 都在这里面：测试流程登录一次后可以复用；删除它等于重置浏览器登录状态；不要提交到 Git 或随流程代码分发。
+
+#### 5. 检查配置并启动
+
+可以先用 Python 确认定位结果（PowerShell）：
+
+```powershell
+$env:MSC_BASE_DIR = 'D:\my_rpa'
+python -c "from msc.chrome import get_chrome_path, get_user_data_dir; print(get_chrome_path()); print(get_user_data_dir())"
+```
+
+正常应输出：
+
+```text
+D:\my_rpa\chrome-win64\chrome-win64-<版本号>\m_chrome.exe
+D:\my_rpa\chrome-win64\chrome-user-data
+```
+
+再用 CLI 启动并检查 CDP：
+
+```powershell
+msc-browser chrome start --base-dir D:\my_rpa
+msc-browser status --base-dir D:\my_rpa --pretty
+```
+
+`status` 返回 `running: true` 且能列出标签页即表示配置成功。也可以在启动时加 `--hidden` 让浏览器运行在独立桌面。
+
+常见问题：
+
+| 现象 | 原因与处理 |
+| --- | --- |
+| `FileNotFoundError: 未找到 chrome.exe，目录: ...\chrome-win64` | `BASE_DIR` 不对，或解压层级错了；确认存在 `BASE_DIR/chrome-win64/<一层子目录>/chrome.exe` |
+| `m_chrome 启动超时，9222 调试端口未就绪` | 浏览器文件不完整、启动被拦截或 9222 端口被占用；先在资源管理器手动运行该目录下的 `m_chrome.exe` 排查 |
+| `CHROME_NOT_RUNNING`（使用 `--no-launch` 时） | 浏览器尚未启动；先执行 `msc-browser chrome start`，或去掉 `--no-launch` |
+| 修改了 `BASE_DIR` 后找不到浏览器/登录态丢失 | 浏览器目录和 `chrome-user-data` 不会自动迁移，需要同步移动 `chrome-win64`，并确保命令使用同一个 `BASE_DIR` |
+
 ## 模块一览
 
 | 模块 | 说明 |
