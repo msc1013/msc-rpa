@@ -53,6 +53,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest='command', required=True)
 
     p = sub.add_parser('status', parents=[sub_common], help='查看 Chrome 进程 / CDP 端口 / 标签页状态')
+    p = sub.add_parser('guide', parents=[sub_common], help='输出给 AI 使用的浏览器 CLI 操作卡（Markdown）')
     p = sub.add_parser('chrome', parents=[sub_common], help='浏览器进程管理：status / start / stop / show / hide')
     p.add_argument('action', nargs='?', choices=('status', 'start', 'stop', 'show', 'hide'), default='status')
 
@@ -150,13 +151,28 @@ def _ensure_url(url: str) -> str:
     return url
 
 
+def _load_ai_guide() -> str:
+    from pathlib import Path
+    path = Path(__file__).with_name('AI_GUIDE.md')
+    try:
+        return path.read_text(encoding='utf-8')
+    except OSError as exc:
+        raise BrowserError(
+            'GUIDE_NOT_FOUND',
+            f'读取 AI 操作卡失败: {path}: {exc}',
+            '请确认已完整安装 msc-rpa，或查看 README 的 msc.browser 章节',
+        ) from exc
+
+
 def _dispatch_standalone(args) -> dict:
+    cmd = args.command
+    if cmd == 'guide':
+        return {'ok': True, 'action': 'guide', 'format': 'markdown', 'guide': _load_ai_guide()}
     from msc.browser.session import (
         chrome_status, hide_chrome_window, launch_chrome, load_state,
         show_chrome_window, stop_chrome,
     )
 
-    cmd = args.command
     if cmd == 'status':
         return {'ok': True, 'action': 'status', **chrome_status(), 'state': load_state()}
     if cmd == 'chrome':
@@ -281,7 +297,7 @@ def _dispatch_connected(session, args) -> dict:
     raise BrowserError('BAD_ARGS', f'未知命令: {cmd}')
 
 
-_STANDALONE_COMMANDS = {'status', 'chrome'}
+_STANDALONE_COMMANDS = {'status', 'chrome', 'guide'}
 _NO_SELECTION_COMMANDS = {'tabs', 'new-tab', 'switch', 'close-tab'}
 _OBSERVE_COMMANDS = {
     'new-tab', 'switch', 'close-tab', 'goto', 'back', 'forward', 'reload',

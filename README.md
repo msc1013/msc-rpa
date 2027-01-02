@@ -127,6 +127,8 @@ m.hide_window()      # 切回 Default 桌面，用户在用的窗口不受影响
 
 入口：`msc-browser`（安装后提供）或 `python -m msc.browser`。
 
+给 AI 的短操作卡位于 `msc/browser/AI_GUIDE.md`，也可以直接运行 `msc-browser guide --pretty` 获取：stdout 仍是单个 JSON，`guide` 字段为 Markdown 文本。操作卡只保留工作流、错误处理和安全边界，参数细节以 `--help` 为准。
+
 常用示例（参数可放在子命令前后）：
 
 ```bash
@@ -158,7 +160,7 @@ AI 推荐的操控循环：
 
 | 分组 | 子命令 |
 | --- | --- |
-| 状态 / 进程 | `status`、`chrome status\|start\|stop\|show\|hide` |
+| 状态 / 进程 | `status`、`guide`、`chrome status\|start\|stop\|show\|hide` |
 | 标签页 | `tabs`、`new-tab [url]`、`switch INDEX`、`close-tab INDEX` |
 | 导航 | `goto URL`、`back`、`forward`、`reload` |
 | 读取 / 快照 | `snapshot`、`text [TARGET]`、`html [TARGET]`、`screenshot [--full-page] [--annotated]`、`eval CODE [--file FILE]`、`fetch URL` |

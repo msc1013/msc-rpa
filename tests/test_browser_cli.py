@@ -293,3 +293,23 @@ def test_close_tab_requires_explicit_index():
     with pytest.raises(BrowserError) as exc:
         session.close_tab(None)
     assert exc.value.code == "BAD_ARGS"
+
+
+def test_cli_guide_standalone(capsys):
+    from pathlib import Path
+
+    import msc.browser
+    from msc.browser import cli
+
+    guide_path = Path(msc.browser.__file__).with_name("AI_GUIDE.md")
+    assert guide_path.exists()
+
+    code = cli.main(["guide"])
+    payload = json.loads(capsys.readouterr().out)
+    assert code == 0
+    assert payload["ok"] is True
+    assert payload["action"] == "guide"
+    assert payload["format"] == "markdown"
+    assert payload["guide"] == guide_path.read_text(encoding="utf-8")
+    for probe in ("STALE_REF", "TAB_NOT_SPECIFIED", "close-tab", "HANDOFF.md"):
+        assert probe in payload["guide"]

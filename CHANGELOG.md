@@ -1,5 +1,18 @@
 # 更新日志
 
+## 0.4.2
+
+### 新增
+
+- 新增 `msc/browser/AI_GUIDE.md`：给 AI 使用的短操作卡，只保留定位、标准循环、硬规则、错误码速查、输出约定和交接边界，不重复 README 与 `--help` 的参数细节。
+- 新增 `msc-browser guide` 子命令：输出 JSON，`guide` 字段为上述 Markdown 操作卡；不连接 Chrome、不依赖 patchright。
+- wheel 构建显式包含 `msc/browser/AI_GUIDE.md`，保证安装后仍可读取或通过 `guide` 获取。
+
+### 文档与测试
+
+- README 补充 AI 操作卡文件位置与 `msc-browser guide` 用法。
+- 新增测试覆盖 `guide` 独立命令输出与包内操作卡文件存在性。
+
 ## 0.4.1
 
 ### 安全改进
