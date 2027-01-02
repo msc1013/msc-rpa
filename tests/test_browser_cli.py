@@ -207,3 +207,89 @@ def test_build_snapshot_wrapper():
     assert len(result["text"]) == 21
     assert result["snapshot_version"] == 1
     assert session.page.frame.calls[0][1] == {"start": 1, "limit": 10}
+
+
+class _FakePage:
+    def __init__(self, url, title):
+        self.url = url
+        self._title = title
+
+    def title(self):
+        return self._title
+
+
+def test_select_page_requires_explicit_target_in_multiple_tabs():
+    from msc.browser.errors import BrowserError
+    from msc.browser.session import BrowserSession
+
+    pages = [
+        _FakePage("https://a.test", "A"),
+        _FakePage("https://b.test", "B"),
+        _FakePage("https://c.test", "C"),
+    ]
+    session = BrowserSession()
+    session.state = {}
+
+    with pytest.raises(BrowserError) as exc:
+        session._select_page(pages)
+    assert exc.value.code == "TAB_NOT_SPECIFIED"
+
+    session.state = {"active_url": "https://b.test", "active_title": "B"}
+    assert session._select_page(pages) is pages[1]
+
+    # 标题变化但 URL 唯一时仍可定位
+    session.state = {"active_url": "https://b.test", "active_title": "旧标题"}
+    assert session._select_page(pages) is pages[1]
+
+    # 显式 --tab 优先于历史状态
+    explicit = BrowserSession(tab_index=0)
+    explicit.state = {"active_url": "https://b.test"}
+    assert explicit._select_page(pages) is pages[0]
+
+    # 多个页面 URL/标题相同，不能猜
+    duplicates = [
+        _FakePage("https://same.test", "S"),
+        _FakePage("https://same.test", "S"),
+    ]
+    session.state = {"active_url": "https://same.test", "active_title": "S"}
+    with pytest.raises(BrowserError) as exc:
+        session._select_page(duplicates)
+    assert exc.value.code == "TAB_AMBIGUOUS"
+
+    # 只有一个标签页时无需显式指定
+    single = BrowserSession()
+    single.state = {}
+    assert single._select_page([pages[2]]) is pages[2]
+
+    # tabs / new-tab 等命令不要求先选出当前页
+    optional = BrowserSession(require_selection=False)
+    optional.state = {}
+    assert optional._select_page(pages) is None
+
+
+def test_commands_not_requiring_selection():
+    from msc.browser.cli import _needs_page_selection, build_parser
+
+    parser = build_parser()
+    for argv in (["tabs"], ["new-tab"], ["switch", "0"], ["close-tab", "0"]):
+        assert _needs_page_selection(parser.parse_args(argv)) is False
+    for argv in (["snapshot"], ["click", "e1"], ["goto", "https://a.test"]):
+        assert _needs_page_selection(parser.parse_args(argv)) is True
+
+
+def test_close_tab_requires_explicit_index():
+    from msc.browser.cli import build_parser
+    from msc.browser.errors import BrowserError
+    from msc.browser.session import BrowserSession
+
+    parser = build_parser()
+    with pytest.raises(BrowserError) as exc:
+        parser.parse_args(["close-tab"])
+    assert exc.value.code == "BAD_ARGS"
+    assert parser.parse_args(["close-tab", "2"]).index == 2
+
+    session = BrowserSession()
+    session.pages = lambda: [_FakePage("https://a.test", "A")]
+    with pytest.raises(BrowserError) as exc:
+        session.close_tab(None)
+    assert exc.value.code == "BAD_ARGS"

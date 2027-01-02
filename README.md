@@ -122,6 +122,8 @@ m.hide_window()      # 切回 Default 桌面，用户在用的窗口不受影响
 - **依赖**：执行页面动作需要 `patchright`，安装 `pip install "msc-rpa[browser]"`；`status` / `chrome status` 不依赖 patchright。第一版只提供 CLI，后续如需 MCP 可以在此之上加薄适配层。
 - **进度与错误**：成功输出 `{"ok": true, ...}`；失败输出 `{"ok": false, "error": {"code": "...", "message": "...", "hint": "..."}}`，退出码非 0。CLI 会关闭库内部的控制台和文件日志，避免污染 JSON stdout。
 - **状态文件**：`BASE_DIR/.msc-browser/state.json` 保存上次活动标签页（按 URL/标题重连定位）与快照版本号。
+- **多标签安全保护**：有多个标签页时，如果 `--tab` 未指定且历史活动页无法唯一匹配（例如状态文件为空、页面已关闭、或多个标签页 URL/标题相同），动作命令会直接报 `TAB_NOT_SPECIFIED` / `TAB_AMBIGUOUS`，不再默认拿第一个标签页操作。`tabs` / `new-tab` / `switch` / `close-tab INDEX` 不需要先选定当前页。
+- **关闭标签页必须显式指定索引**：`close-tab INDEX` 不再默认关闭当前页，避免误关用户正在使用的标签页。
 
 入口：`msc-browser`（安装后提供）或 `python -m msc.browser`。
 
@@ -134,28 +136,30 @@ msc-browser chrome start --hidden        # 启动到 msc_rpa 独立桌面
 msc-browser tabs --pretty
 msc-browser new-tab https://example.com
 msc-browser snapshot --pretty            # 获取可交互元素 ref（如 e1、e2…）和可见文本
+msc-browser snapshot --tab 3 --pretty    # 多标签页无法自动定位时，显式指定 --tab INDEX
 msc-browser click e3
 msc-browser fill e5 "搜索内容"
 msc-browser press Enter
 msc-browser text --max-chars 3000
 msc-browser screenshot --annotated --path shot.png
 msc-browser click e3 --observe snapshot # 动作后附带整页快照
-msc-browser close-tab
-msc-browser chrome stop                  # 关闭所有 m_chrome 进程（不影响普通 Chrome）
+msc-browser close-tab 5                  # 必须先用 tabs 确认索引，再显式关闭
+msc-browser chrome stop                  # 关闭所有 m_chrome 进程（不影响普通 Chrome，慎用）
 ```
 
 AI 推荐的操控循环：
 
-1. `snapshot` 读取页面结构，记下元素 `ref`（如 `e3`）和当前 URL/标题。
-2. 用 `ref` 或 Playwright 选择器执行 `click` / `fill` / `select` / `check` / `upload` 等动作；页面变化后旧的 `ref` 会失效，需要重新 `snapshot`（报 `STALE_REF` 时先重新快照）。
-3. 用 `text` / `html` / `eval` 读取结果，用 `screenshot --annotated` 让视觉模型对应元素编号。
+1. 先执行 `tabs` 查看所有标签页；如果在多标签页环境下 `active_index` 为 `null`，或动作报 `TAB_NOT_SPECIFIED` / `TAB_AMBIGUOUS`，先用 `--tab INDEX` 明确目标。
+2. `snapshot` 读取页面结构，记下元素 `ref`（如 `e3`）和当前 URL/标题。
+3. 用 `ref` 或 Playwright 选择器执行 `click` / `fill` / `select` / `check` / `upload` 等动作；页面变化后旧的 `ref` 会失效，需要重新 `snapshot`（报 `STALE_REF` 时先重新快照）。
+4. 用 `text` / `html` / `eval` 读取结果，用 `screenshot --annotated` 让视觉模型对应元素编号。
 
 子命令一览：
 
 | 分组 | 子命令 |
 | --- | --- |
 | 状态 / 进程 | `status`、`chrome status\|start\|stop\|show\|hide` |
-| 标签页 | `tabs`、`new-tab [url]`、`switch INDEX`、`close-tab [INDEX]` |
+| 标签页 | `tabs`、`new-tab [url]`、`switch INDEX`、`close-tab INDEX` |
 | 导航 | `goto URL`、`back`、`forward`、`reload` |
 | 读取 / 快照 | `snapshot`、`text [TARGET]`、`html [TARGET]`、`screenshot [--full-page] [--annotated]`、`eval CODE [--file FILE]`、`fetch URL` |
 | 交互 | `click`、`dblclick`、`fill`、`type`、`press`、`select`、`check`、`uncheck`、`hover`、`scroll-to`、`scroll`、`upload`、`wait` |
@@ -165,13 +169,75 @@ AI 推荐的操控循环：
 | 参数 | 说明 |
 | --- | --- |
 | `--base-dir PATH` | 指定 `BASE_DIR`（默认当前工作目录 / `MSC_BASE_DIR`） |
-| `--tab INDEX` | 指定操作的标签页索引，默认沿用上次活动页 |
+| `--tab INDEX` | 指定操作的标签页索引；多标签页且无法唯一匹配历史活动页时，动作命令必须显式指定，否则报 `TAB_NOT_SPECIFIED` / `TAB_AMBIGUOUS` |
 | `--timeout SECONDS` | 单步操作超时，默认 15 |
 | `--no-launch` | Chrome 未运行时不自动启动，直接报 `CHROME_NOT_RUNNING` |
 | `--hidden` | 需要自动启动 Chrome 时启动到隐藏桌面 `msc_rpa` |
 | `--dialog dismiss\|accept` | 遇到 alert/confirm/prompt 的默认处理方式，默认 `dismiss`，弹窗内容会记录在结果的 `dialogs` 中 |
 | `--observe none\|page\|snapshot` | 动作后附加页面摘要（默认 `page`）或整页快照（`snapshot`） |
 | `--pretty` | 格式化输出 JSON |
+
+### AI 开发 RPA 的推荐约定
+
+`msc.browser` 的定位是 **AI 开发、探测和调试阶段的浏览器操作层**，不是正式 RPA 的运行引擎。
+
+- **开发阶段**：AI 用 `msc-browser` 打开页面、`snapshot`、验证选择器、试跑关键动作。
+- **正式流程**：把验证过的步骤写成 `MPatchright` / `BaseFlow` 的 Python 流程，由单个 Python 进程完整执行；正式运行不再逐步调用 AI 或 CLI。
+- **暂不引入 MCP / 常驻 Python 服务**：先保持 CLI 单一入口。若后续实测单条命令启动/连接成为瓶颈，优先做一次进程执行多条动作的批量能力，再评估薄 MCP 适配层。
+
+建议每个 RPA 流程使用独立目录：
+
+```text
+flows/<流程名>/
+├── flow.py          # 正式流程代码（MPatchright / BaseFlow）
+├── flow.md          # 流程目标、入口、依赖、运行方式（稳定说明）
+├── HANDOFF.md       # 当前开发进度、阻塞点、下一步（临时工作板）
+└── tests/           # 可选的回归测试或步骤验证脚本
+```
+
+文件分工：
+
+- `flow.md`：写流程目标、入口 URL、登录前提、依赖、运行命令、关键业务规则。
+- `flow.py`：最终可执行流程，包含等待、重试、诊断截图、异常处理等逻辑。
+- `HANDOFF.md`：只写“接手的人/AI 现在需要知道的事”，例如已完成步骤、已验证选择器、当前阻塞、下一步、相关日志和诊断路径。不要写完整聊天记录，不要存 Cookie、Token、密码等敏感信息。
+- 日志、诊断截图等继续放在 `logs/`，在 `HANDOFF.md` 里记录路径即可。
+
+AI 开发循环：
+
+1. 先读 `flow.md` 和 `HANDOFF.md`，确认流程目标和当前进度。
+2. 用 `tabs` 查看标签页，只在专用测试标签页里操作；多标签页无法自动定位时显式传 `--tab INDEX`。
+3. 用 `snapshot` / `click` / `fill` / `eval` 等 CLI 命令探测页面和验证关键动作。
+4. 把验证过的步骤写进 `flow.py`，用单进程运行完整流程。
+5. 查看日志、诊断截图和失败页面结构，修复后重新运行，并在里程碑或会话结束前更新 `HANDOFF.md`。
+
+`HANDOFF.md` 建议保留的结构：
+
+```markdown
+# 流程交接
+
+## 目标
+
+## 当前进度
+- 已完成：
+- 未完成：
+
+## 关键定位
+- 页面/元素：
+
+## 当前问题
+
+## 相关文件与日志
+
+## 下一步
+```
+
+安全与固定约定：
+
+- **固定工作目录或 `BASE_DIR`**：`.msc-browser/state.json` 存在 `BASE_DIR` 下；建议在流程项目根目录运行命令，或每条命令都带 `--base-dir <流程项目根目录>`，避免不同目录状态文件不共享。
+- **只操作专用测试标签页**：不要用 AI 操作你正在使用的业务标签页；不要随意关闭用户已有标签页。
+- **破坏性动作显式指定目标**：`close-tab INDEX` 必须先通过 `tabs` 确认索引；`chrome stop` 只允许人工或明确授权的维护操作。
+- **高风险动作保留人工确认**：发布、发送、删除、付款、修改重要配置等动作不能仅凭 AI 自动判定直接执行。
+- **页面变化后重新快照**：导航、刷新、重渲染后旧 `ref` 会失效，报 `STALE_REF` 时先重新 `snapshot`。
 
 ### 流程骨架与配套模块
 

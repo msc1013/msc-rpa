@@ -188,12 +188,13 @@ class BrowserSession:
 
     def __init__(self, timeout: float = 15.0, auto_launch: bool = True,
                  hidden: bool = False, dialog_policy: str = 'dismiss',
-                 tab_index: int | None = None):
+                 tab_index: int | None = None, require_selection: bool = True):
         self.timeout = timeout
         self.auto_launch = auto_launch
         self.hidden = hidden
         self.dialog_policy = dialog_policy
         self.tab_index = tab_index
+        self.require_selection = require_selection
         self.m = None
         self.page = None
         self.state = {}
@@ -239,7 +240,7 @@ class BrowserSession:
 
         pages = self.pages()
         if not pages:
-            self.page = self.m.new_page()
+            self.page = self.m.new_page() if self.require_selection else None
         else:
             self.page = self._select_page(pages)
         self._attach_dialog(self.page)
@@ -255,26 +256,47 @@ class BrowserSession:
                 )
             return pages[self.tab_index]
 
+        if len(pages) == 1:
+            return pages[0]
+
         active_url = self.state.get('active_url')
         active_title = self.state.get('active_title')
         if active_url:
+            exact = []
+            url_only = []
             for page in pages:
                 try:
-                    if page.url == active_url and (not active_title or page.title() == active_title):
-                        return page
+                    if page.url != active_url:
+                        continue
                 except Exception:
                     continue
-            for page in pages:
+                url_only.append(page)
                 try:
-                    if page.url == active_url:
-                        return page
+                    if not active_title or page.title() == active_title:
+                        exact.append(page)
                 except Exception:
-                    continue
+                    if not active_title:
+                        exact.append(page)
+            if len(exact) == 1:
+                return exact[0]
+            if len(url_only) == 1:
+                return url_only[0]
+            if len(exact) > 1 or len(url_only) > 1:
+                if self.require_selection:
+                    raise BrowserError(
+                        'TAB_AMBIGUOUS',
+                        f'有多个标签页与上次活动页匹配（{active_url}），无法自动确定目标',
+                        '先执行 msc-browser tabs，再用 --tab INDEX 明确指定标签页',
+                    )
+                return None
 
-        active_index = self.state.get('active_index')
-        if isinstance(active_index, int) and 0 <= active_index < len(pages):
-            return pages[active_index]
-        return pages[0]
+        if self.require_selection:
+            raise BrowserError(
+                'TAB_NOT_SPECIFIED',
+                f'当前有 {len(pages)} 个标签页，且无法确定上次活动页',
+                '先执行 msc-browser tabs，再用 --tab INDEX 明确指定目标标签页',
+            )
+        return None
 
     def pages(self) -> list:
         if not self.m:
@@ -377,14 +399,16 @@ class BrowserSession:
         self.set_page(page, activate=True)
         return page
 
-    def close_tab(self, index: int | None = None) -> dict:
+    def close_tab(self, index: int) -> dict:
         pages = self.pages()
         if not pages:
             raise BrowserError('NO_TABS', '当前没有可关闭的标签页')
         if index is None:
-            index = self.page_index()
-            if index is None:
-                index = 0
+            raise BrowserError(
+                'BAD_ARGS',
+                '关闭标签页必须明确指定索引',
+                '先执行 msc-browser tabs，再执行 msc-browser close-tab INDEX',
+            )
         if index < 0 or index >= len(pages):
             raise BrowserError(
                 'TAB_NOT_FOUND',

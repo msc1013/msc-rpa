@@ -1,5 +1,20 @@
 # 更新日志
 
+## 0.4.1
+
+### 安全改进
+
+- `msc.browser` 多标签页默认选择改为保守策略：多个标签页时，如果未显式传 `--tab` 且历史活动页无法按 URL/标题唯一匹配，动作命令返回 `TAB_NOT_SPECIFIED` 或 `TAB_AMBIGUOUS`，不再静默选择第一个标签页。
+- `tabs`、`new-tab`、`switch`、`close-tab INDEX` 不要求先确定当前页，可直接执行；`tabs` 无法确定活动页时返回 `active_index: null` 并附带 `hint`。
+- `close-tab` 改为必须显式指定 `INDEX`，不再默认关闭当前活动标签页；`BrowserSession.close_tab()` 传入空索引会返回 `BAD_ARGS`。
+- 保持 `chrome stop` 为显式进程管理命令，开发约定中明确禁止普通 AI 操作自动调用。
+
+### 文档
+
+- README 补充多标签安全规则、`--tab` 约束和 `close-tab INDEX` 用法。
+- README 新增“AI 开发 RPA 的推荐约定”一节：CLI 用于开发/探测，正式流程使用 `MPatchright` / `BaseFlow` 单进程运行；补充流程目录模板、`flow.md` / `HANDOFF.md` 规范、固定 `BASE_DIR` 规则、人工确认边界和暂不引入 MCP/常驻服务的决策。
+- 新增测试覆盖多标签选择、歧义/未指定标签页报错、命令选择需求判断和 `close-tab` 显式索引校验。
+
 ## 0.4.0
 
 ### 新增

@@ -61,8 +61,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument('url', nargs='?', default=None)
     p = sub.add_parser('switch', parents=[sub_common], help='切换活动标签页')
     p.add_argument('index', type=int)
-    p = sub.add_parser('close-tab', parents=[sub_common], help='关闭标签页（默认当前标签页）')
-    p.add_argument('index', nargs='?', type=int, default=None)
+    p = sub.add_parser('close-tab', parents=[sub_common], help='关闭指定索引的标签页（必须显式指定 INDEX）')
+    p.add_argument('index', type=int, help='要关闭的标签页索引，先用 tabs 查看')
 
     p = sub.add_parser('goto', parents=[sub_common], help='当前标签页跳转到 URL')
     p.add_argument('url')
@@ -193,7 +193,10 @@ def _dispatch_connected(session, args) -> dict:
             except Exception:
                 title = ''
             tabs.append({'index': i, 'title': title, 'url': page.url, 'active': i == active})
-        return {'ok': True, 'action': 'tabs', 'active_index': active, 'count': len(tabs), 'tabs': tabs}
+        payload = {'ok': True, 'action': 'tabs', 'active_index': active, 'count': len(tabs), 'tabs': tabs}
+        if active is None and len(tabs) > 1:
+            payload['hint'] = '有多个标签页，执行动作时请用 --tab INDEX 明确指定目标标签页'
+        return payload
     if cmd == 'new-tab':
         session.new_tab(None)
         if args.url:
@@ -279,6 +282,7 @@ def _dispatch_connected(session, args) -> dict:
 
 
 _STANDALONE_COMMANDS = {'status', 'chrome'}
+_NO_SELECTION_COMMANDS = {'tabs', 'new-tab', 'switch', 'close-tab'}
 _OBSERVE_COMMANDS = {
     'new-tab', 'switch', 'close-tab', 'goto', 'back', 'forward', 'reload',
     'click', 'dblclick', 'fill', 'type', 'press', 'select', 'check', 'uncheck',
@@ -290,6 +294,15 @@ _MUTATING_COMMANDS = {
     'click', 'dblclick', 'fill', 'type', 'press', 'select', 'check', 'uncheck',
     'hover', 'scroll-to', 'scroll', 'upload', 'wait', 'eval', 'fetch',
 }
+
+
+def _needs_page_selection(args) -> bool:
+    """判断该命令是否必须在连接阶段确定一个已有目标标签页。
+
+    tabs / new-tab / switch / close-tab 不依赖“当前页”也能完成；
+    其余动作命令在没有唯一目标页时必须要求调用方显式传 --tab。
+    """
+    return args.command not in _STANDALONE_COMMANDS and args.command not in _NO_SELECTION_COMMANDS
 
 
 def _emit(payload: dict, pretty: bool = False):
@@ -330,6 +343,7 @@ def main(argv=None) -> int:
                 hidden=args.hidden,
                 dialog_policy=args.dialog,
                 tab_index=args.tab,
+                require_selection=_needs_page_selection(args),
             )
             with session:
                 session.dialogs.clear()
