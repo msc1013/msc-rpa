@@ -1,5 +1,11 @@
 # 更新日志
 
+## 0.4.3
+
+### 文档
+
+- README 新增“准备浏览器（`chrome-win64` / `m_chrome.exe`）”一节：说明推荐使用 Chrome for Testing win64 免安装包、手动与 PowerShell 下载解压方式、`BASE_DIR/chrome-win64/<子目录>/chrome.exe` 目录结构、`m_chrome.exe` 自动/手动生成、`BASE_DIR` 与 `chrome-user-data` 配置、路径与启动验证命令，以及常见问题排查。
+
 ## 0.4.2
 
 ### 新增
