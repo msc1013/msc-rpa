@@ -16,6 +16,7 @@ class MLogger:
     log_child_dir_name = None  # 手动指定日志文件子文件夹名称，默认无子文件夹（使用 temp）
     log_prefix = None  # 手动指定日志文件前缀，默认为类名 MLogger
     log_file_out = True  # 是否写入文件
+    log_console_out = True  # 是否输出到控制台（CLI / 嵌入式调用可关掉，避免污染 stdout）
 
     def __init__(self):
         self.logger_init()
@@ -39,14 +40,15 @@ class MLogger:
         )
 
         # 控制台输出
-        loguru_logger.add(
-            sys.stdout,
-            format=log_format,
-            level="DEBUG",
-            backtrace=True,  # 是否显示堆栈链路
-            diagnose=True,  # 是否显示变量值
-            colorize=False,  # 染色
-        )
+        if cls.log_console_out:
+            loguru_logger.add(
+                sys.stdout,
+                format=log_format,
+                level="DEBUG",
+                backtrace=True,  # 是否显示堆栈链路
+                diagnose=True,  # 是否显示变量值
+                colorize=False,  # 染色
+            )
 
         if cls.log_file_out:
             # 设置log目录路径

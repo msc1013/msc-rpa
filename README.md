@@ -1,6 +1,6 @@
 # msc-rpa
 
-Windows RPA 工具库：日志、装饰器、Chrome CDP 控制、桌面录屏、飞书通知、诊断抓取、本地状态存储、TOML 配置、AI 接口与通用流程骨架。
+Windows RPA 工具库：日志、装饰器、Chrome CDP 控制、给 AI 使用的浏览器 CLI、桌面录屏、飞书通知、诊断抓取、本地状态存储、TOML 配置、AI 接口与通用流程骨架。
 
 > 包名 `msc-rpa`，导入名仍为 `msc`。只支持 Windows。
 
@@ -8,7 +8,7 @@ Windows RPA 工具库：日志、装饰器、Chrome CDP 控制、桌面录屏、
 
 ```bash
 pip install msc-rpa              # 核心：日志 / 装饰器 / 录屏 / 飞书通知 / 存储 / 配置 / 诊断 / 进程工具
-pip install "msc-rpa[browser]"   # + patchright（msc.patchright、msc.flow 浏览器骨架）
+pip install "msc-rpa[browser]"   # + patchright（msc.patchright、msc.browser 浏览器 CLI、msc.flow 浏览器骨架）
 pip install "msc-rpa[ai]"        # + openai（msc.ai）
 pip install "msc-rpa[all]"       # 全部功能
 ```
@@ -18,7 +18,7 @@ pip install "msc-rpa[all]"       # 全部功能
 | extra | 依赖 | 对应模块 |
 | --- | --- | --- |
 | （默认） | loguru、psutil、requests、tomli（Py3.10） | `base`、`decorators`、`logger`、`record`、`datasize`、`system.cmd`、`feishu`、`diagnostics`、`storage`、`config` |
-| `browser` | patchright | `patchright`、`flow` |
+| `browser` | patchright | `patchright`、`browser`、`flow` |
 | `ai` | openai | `ai` |
 | `pandas` | pandas | `pandas` |
 | `cnloc` | pandas、cnloc、pypinyin | `cnloc` |
@@ -41,6 +41,7 @@ print(get_base_dir())
 - 日志 `logs/temp/MLogger_*.log`；错误日志 `logs/temp/errors/error_YYYY-MM-DD.log`（仅在出现 ERROR 时创建）
 - 诊断目录默认 `logs/<流程>/diagnostics/<run_id>/`
 - `msc.patchright` 从 `BASE_DIR/chrome-win64/*/m_chrome.exe`（或 `chrome.exe`）定位浏览器，用户数据在 `BASE_DIR/chrome-win64/chrome-user-data`
+- `msc.browser` 的状态文件保存在 `BASE_DIR/.msc-browser/state.json`；截图默认保存到当前工作目录的 `logs/browser/screenshot_<时间戳>.png`
 - 录屏默认保存到 `BASE_DIR/record/`
 - `msc.config.load_config()` 默认读取 `BASE_DIR/config.toml`，按路径缓存，修改后调用 `clear_config_cache()`
 
@@ -63,6 +64,7 @@ print(get_base_dir())
 | `msc.logger` | 基于 loguru 的 `logger` / `MLogger` / `dec_out_error`，支持独立错误日志 |
 | `msc.chrome` | Chrome 路径定位（`get_chrome_path` / `get_user_data_dir`）与只读 `cdp_pages` |
 | `msc.patchright` | `MPatchright`：通过 CDP(9222) 接管 m_chrome，支持独立桌面隐藏/显示窗口、截图、抓取等，内部新建标签不会混入网站弹窗队列 |
+| `msc.browser` | 给 AI 使用的无状态浏览器 CLI：`msc-browser` / `python -m msc.browser`，命令级连接 m_chrome，输出 JSON，支持快照 ref、点击填写、截图、上传、JS 执行等 |
 | `msc.system.desktop` | Win32 独立桌面（`launch_on_desktop` / `open_desktop` / `switch_desktop`） |
 | `msc.record` | `MRecord` / `@dec_record`：ffmpeg gdigrab 桌面录屏，时间戳命名、自动清理、孤儿录屏进程清理 |
 | `msc.datasize` | 数据大小解析/格式化 |
@@ -106,6 +108,70 @@ page = m.new_page("https://example.com")
 m.show_window()      # 切到 msc_rpa 桌面查看现场
 m.hide_window()      # 切回 Default 桌面，用户在用的窗口不受影响
 ```
+
+### 给 AI 用的浏览器 CLI（`msc.browser`）
+
+`msc.browser` 是给 AI / 脚本使用的无状态浏览器操控层，与 `msc.patchright` 的通用底层保持模块边界，随 `msc-rpa` 一起发布，不单独拆成另一个 PyPI 项目。
+
+设计要点：
+
+- **无状态 CLI，不做常驻 Python 服务**：每条命令启动一个短命 Python 进程，连接已有 `m_chrome`（或按需启动），执行一个动作，把结果以单个 JSON 输出到 stdout 后退出。
+- **只断开连接，不关闭浏览器**：每次执行完只调用 `MPatchright.disconnect()` 断开 Playwright/CDP，不关闭 Chrome 进程，也不关闭已有标签页。
+- **浏览器常驻或按需启动由使用者决定**：默认命令会自动启动 Chrome（可用 `chrome start` 预先启动）；`--no-launch` 强制只连接、不自动启动。`--hidden` 可在 `msc_rpa` 独立桌面隐藏启动。
+- **保留人工辅助界面**：浏览器默认有界面，用户可以直接在 Chrome 里人工接管；`chrome show` / `chrome hide` 可在独立桌面和当前桌面之间切换。
+- **依赖**：执行页面动作需要 `patchright`，安装 `pip install "msc-rpa[browser]"`；`status` / `chrome status` 不依赖 patchright。第一版只提供 CLI，后续如需 MCP 可以在此之上加薄适配层。
+- **进度与错误**：成功输出 `{"ok": true, ...}`；失败输出 `{"ok": false, "error": {"code": "...", "message": "...", "hint": "..."}}`，退出码非 0。CLI 会关闭库内部的控制台和文件日志，避免污染 JSON stdout。
+- **状态文件**：`BASE_DIR/.msc-browser/state.json` 保存上次活动标签页（按 URL/标题重连定位）与快照版本号。
+
+入口：`msc-browser`（安装后提供）或 `python -m msc.browser`。
+
+常用示例（参数可放在子命令前后）：
+
+```bash
+msc-browser status
+msc-browser chrome start                 # 按需启动 m_chrome
+msc-browser chrome start --hidden        # 启动到 msc_rpa 独立桌面
+msc-browser tabs --pretty
+msc-browser new-tab https://example.com
+msc-browser snapshot --pretty            # 获取可交互元素 ref（如 e1、e2…）和可见文本
+msc-browser click e3
+msc-browser fill e5 "搜索内容"
+msc-browser press Enter
+msc-browser text --max-chars 3000
+msc-browser screenshot --annotated --path shot.png
+msc-browser click e3 --observe snapshot # 动作后附带整页快照
+msc-browser close-tab
+msc-browser chrome stop                  # 关闭所有 m_chrome 进程（不影响普通 Chrome）
+```
+
+AI 推荐的操控循环：
+
+1. `snapshot` 读取页面结构，记下元素 `ref`（如 `e3`）和当前 URL/标题。
+2. 用 `ref` 或 Playwright 选择器执行 `click` / `fill` / `select` / `check` / `upload` 等动作；页面变化后旧的 `ref` 会失效，需要重新 `snapshot`（报 `STALE_REF` 时先重新快照）。
+3. 用 `text` / `html` / `eval` 读取结果，用 `screenshot --annotated` 让视觉模型对应元素编号。
+
+子命令一览：
+
+| 分组 | 子命令 |
+| --- | --- |
+| 状态 / 进程 | `status`、`chrome status\|start\|stop\|show\|hide` |
+| 标签页 | `tabs`、`new-tab [url]`、`switch INDEX`、`close-tab [INDEX]` |
+| 导航 | `goto URL`、`back`、`forward`、`reload` |
+| 读取 / 快照 | `snapshot`、`text [TARGET]`、`html [TARGET]`、`screenshot [--full-page] [--annotated]`、`eval CODE [--file FILE]`、`fetch URL` |
+| 交互 | `click`、`dblclick`、`fill`、`type`、`press`、`select`、`check`、`uncheck`、`hover`、`scroll-to`、`scroll`、`upload`、`wait` |
+
+公共参数：
+
+| 参数 | 说明 |
+| --- | --- |
+| `--base-dir PATH` | 指定 `BASE_DIR`（默认当前工作目录 / `MSC_BASE_DIR`） |
+| `--tab INDEX` | 指定操作的标签页索引，默认沿用上次活动页 |
+| `--timeout SECONDS` | 单步操作超时，默认 15 |
+| `--no-launch` | Chrome 未运行时不自动启动，直接报 `CHROME_NOT_RUNNING` |
+| `--hidden` | 需要自动启动 Chrome 时启动到隐藏桌面 `msc_rpa` |
+| `--dialog dismiss\|accept` | 遇到 alert/confirm/prompt 的默认处理方式，默认 `dismiss`，弹窗内容会记录在结果的 `dialogs` 中 |
+| `--observe none\|page\|snapshot` | 动作后附加页面摘要（默认 `page`）或整页快照（`snapshot`） |
+| `--pretty` | 格式化输出 JSON |
 
 ### 流程骨架与配套模块
 

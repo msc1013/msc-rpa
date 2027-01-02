@@ -8,5 +8,6 @@ venv/
 .pytest_cache/
 logs/
 record/
+.msc-browser/
 *.log
 *.mp4

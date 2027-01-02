@@ -317,6 +317,20 @@ class MPatchright:
         finally:
             self.playwright = self.browser = self.context = self.page = None
 
+    def disconnect(self):
+        """只断开 Playwright/CDP 连接：不结束 chrome 进程，也不关闭已有标签页。
+
+        适合 CLI 这种“执行一次就退出”的场景；与 exit() 不同，不会调用 context.close()/browser.close()。
+        """
+        try:
+            if self.playwright:
+                self.playwright.stop()
+        finally:
+            self.playwright = self.browser = self.context = self.page = None
+            self._pages = set()
+            self._new_pages = []
+            self._internal_pages = set()
+
     def new_context(self):
         """新开一个浏览器上下文，复制原本的storage_state，返回旧的context"""
         old_context = self.context

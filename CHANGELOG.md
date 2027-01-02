@@ -1,5 +1,22 @@
 # 更新日志
 
+## 0.4.0
+
+### 新增
+
+- **`msc.browser` 子模块**：给 AI 使用的无状态浏览器 CLI 操控层，与 `msc.patchright.MPatchright` 保持模块边界，随 `msc-rpa` 一起发布，依赖 `msc-rpa[browser]` 中的 patchright。
+- 新增命令行入口 `msc-browser`（`[project.scripts]`），同时支持 `python -m msc.browser`。
+- CLI 采用“每条命令一个短命 Python 进程”：直接连接已运行的 `m_chrome`（或按需启动），执行单个动作后只断开 Playwright/CDP，不关闭 Chrome 和已有标签页；支持 `--no-launch`、`--hidden`、`--dialog`、`--tab`、`--timeout`、`--observe` 等公共参数。
+- 支持 `status`、`chrome status|start|stop|show|hide`、`tabs`、`new-tab`、`switch`、`close-tab`、`goto`、`back`、`forward`、`reload`、`snapshot`、`text`、`html`、`click`、`dblclick`、`fill`、`type`、`press`、`select`、`check`、`uncheck`、`hover`、`scroll-to`、`scroll`、`upload`、`wait`、`screenshot`、`eval`、`fetch`。
+- `snapshot` 返回页面可见文本、滚动信息与可交互元素 `ref`（如 `e3`）；`ref` 通过 DOM 属性 `data-msc-ref` 暂存，支持后续独立 CLI 进程继续 `click` / `fill` 等操作，并支持跨 iframe 查找、密码框脱敏、标注截图。
+- 新增 `MPatchright.disconnect()`：只停止 Playwright 连接并清空引用，不关闭 context/browser 和已有标签页。
+- 新增 `MLogger.log_console_out` 开关；`msc.browser` CLI 会关闭控制台/文件日志，保证 stdout 只输出单个 JSON 对象。
+
+### 文档
+
+- README 新增 `msc.browser` 模块说明、命令表和 AI 调用示例，安装说明补充 `browser` extra。
+- 新增 `msc.browser` 冒烟测试，覆盖模块导入、错误 JSON、公共参数前后位置解析、`disconnect()` 状态清理和 `status` 的标签页过滤。
+
 ## 0.3.1
 
 ### 修复
